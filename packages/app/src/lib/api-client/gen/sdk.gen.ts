@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { DeleteApiV1AuthMeData, DeleteApiV1AuthMeErrors, DeleteApiV1AuthMeResponses, DeleteApiV1CardsByIdData, DeleteApiV1CardsByIdErrors, DeleteApiV1CardsByIdResponses, DeleteApiV1SharesByIdData, DeleteApiV1SharesByIdErrors, DeleteApiV1SharesByIdResponses, DeleteApiV1SharesInvitesByIdData, DeleteApiV1SharesInvitesByIdErrors, DeleteApiV1SharesInvitesByIdResponses, GetApiV1AuthMeData, GetApiV1AuthMeErrors, GetApiV1AuthMeResponses, GetApiV1BrandsData, GetApiV1BrandsErrors, GetApiV1BrandsResponses, GetApiV1CardsByIdData, GetApiV1CardsByIdErrors, GetApiV1CardsByIdResponses, GetApiV1CardsData, GetApiV1CardsErrors, GetApiV1CardsResponses, GetApiV1SharesIncomingData, GetApiV1SharesIncomingErrors, GetApiV1SharesIncomingInvitesData, GetApiV1SharesIncomingInvitesErrors, GetApiV1SharesIncomingInvitesResponses, GetApiV1SharesIncomingResponses, GetApiV1SharesOutgoingData, GetApiV1SharesOutgoingErrors, GetApiV1SharesOutgoingResponses, PatchApiV1CardsByIdData, PatchApiV1CardsByIdErrors, PatchApiV1CardsByIdResponses, PostApiV1AuthForgotPasswordData, PostApiV1AuthForgotPasswordErrors, PostApiV1AuthForgotPasswordResponses, PostApiV1AuthLoginData, PostApiV1AuthLoginErrors, PostApiV1AuthLoginResponses, PostApiV1AuthResendVerificationData, PostApiV1AuthResendVerificationErrors, PostApiV1AuthResendVerificationResponses, PostApiV1AuthResetPasswordData, PostApiV1AuthResetPasswordErrors, PostApiV1AuthResetPasswordResponses, PostApiV1AuthSignupData, PostApiV1AuthSignupErrors, PostApiV1AuthSignupResponses, PostApiV1AuthVerifyEmailData, PostApiV1AuthVerifyEmailErrors, PostApiV1AuthVerifyEmailResponses, PostApiV1BrandRequestsData, PostApiV1BrandRequestsErrors, PostApiV1BrandRequestsResponses, PostApiV1CardsByIdViewData, PostApiV1CardsByIdViewErrors, PostApiV1CardsByIdViewResponses, PostApiV1CardsData, PostApiV1CardsErrors, PostApiV1CardsResponses, PostApiV1SharesAcceptData, PostApiV1SharesAcceptErrors, PostApiV1SharesAcceptResponses, PostApiV1SharesData, PostApiV1SharesErrors, PostApiV1SharesInvitesByIdAcceptData, PostApiV1SharesInvitesByIdAcceptErrors, PostApiV1SharesInvitesByIdAcceptResponses, PostApiV1SharesInvitesByIdDeclineData, PostApiV1SharesInvitesByIdDeclineErrors, PostApiV1SharesInvitesByIdDeclineResponses, PostApiV1SharesPreviewData, PostApiV1SharesPreviewErrors, PostApiV1SharesPreviewResponses, PostApiV1SharesResponses } from './types.gen';
+import type { DeleteApiV1AuthMeData, DeleteApiV1AuthMeErrors, DeleteApiV1AuthMeResponses, DeleteApiV1CardsByIdData, DeleteApiV1CardsByIdErrors, DeleteApiV1CardsByIdResponses, DeleteApiV1SharesByIdData, DeleteApiV1SharesByIdErrors, DeleteApiV1SharesByIdResponses, DeleteApiV1SharesInvitesByIdData, DeleteApiV1SharesInvitesByIdErrors, DeleteApiV1SharesInvitesByIdResponses, GetApiV1AuthMeData, GetApiV1AuthMeErrors, GetApiV1AuthMeResponses, GetApiV1BrandsData, GetApiV1BrandsErrors, GetApiV1BrandsResponses, GetApiV1CardsByIdData, GetApiV1CardsByIdErrors, GetApiV1CardsByIdResponses, GetApiV1CardsData, GetApiV1CardsErrors, GetApiV1CardsResponses, GetApiV1MetaAppVersionData, GetApiV1MetaAppVersionErrors, GetApiV1MetaAppVersionResponses, GetApiV1SharesIncomingData, GetApiV1SharesIncomingErrors, GetApiV1SharesIncomingInvitesData, GetApiV1SharesIncomingInvitesErrors, GetApiV1SharesIncomingInvitesResponses, GetApiV1SharesIncomingResponses, GetApiV1SharesOutgoingData, GetApiV1SharesOutgoingErrors, GetApiV1SharesOutgoingResponses, PatchApiV1CardsByIdData, PatchApiV1CardsByIdErrors, PatchApiV1CardsByIdResponses, PostApiV1AuthForgotPasswordData, PostApiV1AuthForgotPasswordErrors, PostApiV1AuthForgotPasswordResponses, PostApiV1AuthLoginData, PostApiV1AuthLoginErrors, PostApiV1AuthLoginResponses, PostApiV1AuthResendVerificationData, PostApiV1AuthResendVerificationErrors, PostApiV1AuthResendVerificationResponses, PostApiV1AuthResetPasswordData, PostApiV1AuthResetPasswordErrors, PostApiV1AuthResetPasswordResponses, PostApiV1AuthSignupData, PostApiV1AuthSignupErrors, PostApiV1AuthSignupResponses, PostApiV1AuthVerifyEmailData, PostApiV1AuthVerifyEmailErrors, PostApiV1AuthVerifyEmailResponses, PostApiV1BrandRequestsData, PostApiV1BrandRequestsErrors, PostApiV1BrandRequestsResponses, PostApiV1CardsByIdViewData, PostApiV1CardsByIdViewErrors, PostApiV1CardsByIdViewResponses, PostApiV1CardsData, PostApiV1CardsErrors, PostApiV1CardsResponses, PostApiV1SharesAcceptData, PostApiV1SharesAcceptErrors, PostApiV1SharesAcceptResponses, PostApiV1SharesData, PostApiV1SharesErrors, PostApiV1SharesInvitesByIdAcceptData, PostApiV1SharesInvitesByIdAcceptErrors, PostApiV1SharesInvitesByIdAcceptResponses, PostApiV1SharesInvitesByIdDeclineData, PostApiV1SharesInvitesByIdDeclineErrors, PostApiV1SharesInvitesByIdDeclineResponses, PostApiV1SharesPreviewData, PostApiV1SharesPreviewErrors, PostApiV1SharesPreviewResponses, PostApiV1SharesResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -19,7 +19,7 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
 };
 
 /**
- * Sign in with email and password; returns a short-lived JWT access token (lifetime via `JWT_ACCESS_TTL`, default 7d). There is no refresh token — sign in again after expiry. Rate limits (defaults): 10 requests/minute per IP and 5/minute per email (see `RATE_LIMIT_AUTH_*` env vars).
+ * Sign in with email and password; returns a short-lived JWT access token (lifetime via `JWT_ACCESS_TTL`, default 7d). There is no refresh token — sign in again after expiry. Rate limits: 10 requests/minute per IP and 5/minute per email.
  */
 export const postApiV1AuthLogin = <ThrowOnError extends boolean = false>(options: Options<PostApiV1AuthLoginData, ThrowOnError>): RequestResult<PostApiV1AuthLoginResponses, PostApiV1AuthLoginErrors, ThrowOnError> => (options.client ?? client).post<PostApiV1AuthLoginResponses, PostApiV1AuthLoginErrors, ThrowOnError>({
     security: [{ name: 'x-api-key', type: 'apiKey' }],
@@ -32,7 +32,7 @@ export const postApiV1AuthLogin = <ThrowOnError extends boolean = false>(options
 });
 
 /**
- * Create a new user account and send a verification email. Rate limit (default): 5 signups/minute per IP (see `RATE_LIMIT_AUTH_*` env vars).
+ * Create a new user account and send a verification email. Rate limit: 5 signups/minute per IP.
  */
 export const postApiV1AuthSignup = <ThrowOnError extends boolean = false>(options: Options<PostApiV1AuthSignupData, ThrowOnError>): RequestResult<PostApiV1AuthSignupResponses, PostApiV1AuthSignupErrors, ThrowOnError> => (options.client ?? client).post<PostApiV1AuthSignupResponses, PostApiV1AuthSignupErrors, ThrowOnError>({
     security: [{ name: 'x-api-key', type: 'apiKey' }],
@@ -199,6 +199,15 @@ export const patchApiV1CardsById = <ThrowOnError extends boolean = false>(option
 export const postApiV1CardsByIdView = <ThrowOnError extends boolean = false>(options: Options<PostApiV1CardsByIdViewData, ThrowOnError>): RequestResult<PostApiV1CardsByIdViewResponses, PostApiV1CardsByIdViewErrors, ThrowOnError> => (options.client ?? client).post<PostApiV1CardsByIdViewResponses, PostApiV1CardsByIdViewErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/api/v1/cards/{id}/view',
+    ...options
+});
+
+/**
+ * Minimum supported app version for the requesting mobile platform
+ */
+export const getApiV1MetaAppVersion = <ThrowOnError extends boolean = false>(options?: Options<GetApiV1MetaAppVersionData, ThrowOnError>): RequestResult<GetApiV1MetaAppVersionResponses, GetApiV1MetaAppVersionErrors, ThrowOnError> => (options?.client ?? client).get<GetApiV1MetaAppVersionResponses, GetApiV1MetaAppVersionErrors, ThrowOnError>({
+    security: [{ name: 'x-api-key', type: 'apiKey' }],
+    url: '/api/v1/meta/app-version',
     ...options
 });
 

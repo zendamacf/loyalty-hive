@@ -23,6 +23,7 @@ import {
   wrapRootLayout,
 } from "@/lib/sentry";
 import { UserPreferencesProvider } from "@/lib/user-preferences";
+import { VersionCheckProvider } from "@/lib/version-check";
 import { AppSheets } from "@/sheets";
 
 export const ErrorBoundary = wrapExpoErrorBoundary(ExpoErrorBoundary);
@@ -32,24 +33,26 @@ function RootLayout() {
     <SentryProvider>
       <QueryClientProvider client={queryClient}>
         <SafeAreaProvider initialMetrics={initialWindowMetrics}>
-          <AuthProvider>
-            <AnalyticsProvider>
-              <UserPreferencesProvider>
-                <ThemedRoot>
-                  <GestureHandlerRootView style={{ flex: 1 }}>
-                    <SheetProvider>
-                      <AppSheets />
-                      <OverlayProvider>
-                        <KeyboardAvoidingShell>
-                          <Stack screenOptions={{ headerShown: false }} />
-                        </KeyboardAvoidingShell>
-                      </OverlayProvider>
-                    </SheetProvider>
-                  </GestureHandlerRootView>
-                </ThemedRoot>
-              </UserPreferencesProvider>
-            </AnalyticsProvider>
-          </AuthProvider>
+          <VersionCheckProvider>
+            <AuthProvider>
+              <AnalyticsProvider>
+                <UserPreferencesProvider>
+                  <ThemedRoot>
+                    <GestureHandlerRootView style={{ flex: 1 }}>
+                      <SheetProvider>
+                        <AppSheets />
+                        <OverlayProvider>
+                          <KeyboardAvoidingShell>
+                            <Stack screenOptions={{ headerShown: false }} />
+                          </KeyboardAvoidingShell>
+                        </OverlayProvider>
+                      </SheetProvider>
+                    </GestureHandlerRootView>
+                  </ThemedRoot>
+                </UserPreferencesProvider>
+              </AnalyticsProvider>
+            </AuthProvider>
+          </VersionCheckProvider>
         </SafeAreaProvider>
       </QueryClientProvider>
     </SentryProvider>
