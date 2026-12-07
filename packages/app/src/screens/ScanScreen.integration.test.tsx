@@ -38,21 +38,23 @@ const requestPermissionMock = mock(() => Promise.resolve());
 const pausePreviewMock = mock(() => Promise.resolve());
 const resumePreviewMock = mock(() => Promise.resolve());
 
+const MockCameraView = React.forwardRef<
+  { pausePreview: () => Promise<void>; resumePreview: () => Promise<void> },
+  Record<string, unknown>
+>((props, ref) => {
+  React.useImperativeHandle(ref, () => ({
+    pausePreview: pausePreviewMock,
+    resumePreview: resumePreviewMock,
+  }));
+  return React.createElement(
+    "CameraView",
+    { testID: "scan-camera", ...props },
+    props.children as React.ReactNode,
+  );
+});
+
 mock.module("expo-camera", () => ({
-  CameraView: React.forwardRef<
-    { pausePreview: () => Promise<void>; resumePreview: () => Promise<void> },
-    Record<string, unknown>
-  >((props, ref) => {
-    React.useImperativeHandle(ref, () => ({
-      pausePreview: pausePreviewMock,
-      resumePreview: resumePreviewMock,
-    }));
-    return React.createElement(
-      "CameraView",
-      { testID: "scan-camera", ...props },
-      props.children as React.ReactNode,
-    );
-  }),
+  CameraView: MockCameraView,
   useCameraPermissions: () => [permissionState, requestPermissionMock] as const,
 }));
 

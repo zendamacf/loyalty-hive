@@ -7,7 +7,7 @@ import {
 } from "../../test/create-app";
 import { upsertVerifiedTestUsers } from "../../test/upsert-test-users";
 import { db } from "../db/client";
-import { brandRequests, brands, users } from "../db/schema";
+import { brandRequests, brands } from "../db/schema";
 
 const USER_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const OTHER_USER_ID = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
