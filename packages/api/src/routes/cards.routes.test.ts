@@ -8,7 +8,7 @@ import {
 import { upsertVerifiedTestUsers } from "../../test/upsert-test-users";
 import { config } from "../common/config";
 import { db } from "../db/client";
-import { brands, cards, cardViews, users } from "../db/schema";
+import { brands, cards, cardViews } from "../db/schema";
 
 const USER_ID = "11111111-1111-4111-8111-111111111111";
 const OTHER_USER_ID = "77777777-7777-4777-8777-777777777777";
