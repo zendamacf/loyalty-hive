@@ -127,12 +127,17 @@ export function listUsers(params: {
 
 export type ShareScope = "card" | "account";
 
-/** An accepted share. `card` is one card, `account` is all cards of the owner. */
+/** `pending` is an invite that is not accepted, cancelled or expired. */
+export type ShareStatus = "accepted" | "pending";
+
+/** A share or a pending invite. `card` is one card, `account` is all cards of the owner. */
 export type AdminShare = {
   id: string;
+  status: ShareStatus;
   scope: ShareScope;
   ownerEmail: string;
-  recipientEmail: string;
+  /** Null for a pending invite: the email can belong to someone with no account. */
+  recipientEmail: string | null;
   createdAt: string;
 };
 
@@ -145,6 +150,7 @@ export type ShareList = {
 
 export function listShares(params: {
   scope?: ShareScope;
+  status?: ShareStatus;
   limit: number;
   offset: number;
 }): Promise<ShareList> {
@@ -153,5 +159,6 @@ export function listShares(params: {
     offset: String(params.offset),
   });
   if (params.scope) query.set("scope", params.scope);
+  if (params.status) query.set("status", params.status);
   return request<ShareList>(`/shares?${query}`);
 }

@@ -53,6 +53,7 @@ export function userList(
 export function adminShare(overrides: Partial<AdminShare> = {}): AdminShare {
   return {
     id: "share-1",
+    status: "accepted",
     scope: "card",
     ownerEmail: "owner@example.com",
     recipientEmail: "friend@example.com",

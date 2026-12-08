@@ -1,6 +1,11 @@
 import { useState } from "react";
 
-import { type AdminShare, listShares, type ShareScope } from "./api";
+import {
+  type AdminShare,
+  listShares,
+  type ShareScope,
+  type ShareStatus,
+} from "./api";
 import { Pager } from "./Pager";
 import { usePagedList } from "./usePagedList";
 
@@ -15,6 +20,12 @@ const SCOPE_OPTIONS: { value: ShareScope | ""; label: string }[] = [
   { value: "account", label: SCOPE_LABELS.account },
 ];
 
+const STATUS_OPTIONS: { value: ShareStatus | ""; label: string }[] = [
+  { value: "", label: "All" },
+  { value: "accepted", label: "Accepted" },
+  { value: "pending", label: "Pending" },
+];
+
 function ShareRow({ share }: { share: AdminShare }) {
   return (
     <tr>
@@ -24,18 +35,31 @@ function ShareRow({ share }: { share: AdminShare }) {
         </time>
       </td>
       <td>{share.ownerEmail}</td>
-      <td>{share.recipientEmail}</td>
+      <td>
+        {share.recipientEmail ?? (
+          <span title="Not shown for pending invites">—</span>
+        )}
+      </td>
       <td>{SCOPE_LABELS[share.scope]}</td>
+      <td>
+        <span className={`status status-${share.status}`}>{share.status}</span>
+      </td>
     </tr>
   );
 }
 
 export function SharesPage({ onUnauthorized }: { onUnauthorized: () => void }) {
   const [scope, setScope] = useState<ShareScope | "">("");
+  const [status, setStatus] = useState<ShareStatus | "">("");
   const { data, error, loading, offset, previousPage, nextPage } =
     usePagedList<AdminShare>({
-      load: (page) => listShares({ scope: scope || undefined, ...page }),
-      filterKey: scope,
+      load: (page) =>
+        listShares({
+          scope: scope || undefined,
+          status: status || undefined,
+          ...page,
+        }),
+      filterKey: JSON.stringify([scope, status]),
       onUnauthorized,
       errorMessage: "Could not load shares.",
     });
@@ -54,6 +78,21 @@ export function SharesPage({ onUnauthorized }: { onUnauthorized: () => void }) {
               }
             >
               {SCOPE_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Status
+            <select
+              value={status}
+              onChange={(event) =>
+                setStatus(event.target.value as ShareStatus | "")
+              }
+            >
+              {STATUS_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}
                 </option>
@@ -81,6 +120,7 @@ export function SharesPage({ onUnauthorized }: { onUnauthorized: () => void }) {
               <th scope="col">Owner</th>
               <th scope="col">Recipient</th>
               <th scope="col">Type</th>
+              <th scope="col">Status</th>
             </tr>
           </thead>
           <tbody>
