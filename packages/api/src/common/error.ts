@@ -49,5 +49,8 @@ export const INVALID_SHARE_LINK_MESSAGE = "Invalid share link";
 export const SHARE_LINK_EXPIRED_MESSAGE =
   "This share link has expired or was cancelled";
 
+export const SHARE_INVITE_EXPIRED_MESSAGE =
+  "This invite was used, has expired, or was cancelled";
+
 export const SHARE_FOR_OTHER_ACCOUNT_MESSAGE =
   "This share is for a different account";

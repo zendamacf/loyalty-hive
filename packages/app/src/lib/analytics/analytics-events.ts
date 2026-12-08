@@ -25,6 +25,7 @@ export const AnalyticsEvents = {
   SHARE_ACCEPT_FAILED: "share_accept_failed",
   SHARE_STOP: "share_stop",
   SHARE_INVITE_CANCEL: "share_invite_cancel",
+  SHARE_INVITE_DECLINE: "share_invite_decline",
   BRANDS_SEARCH: "brands_search",
   CARD_ADD: "card_add",
   SETTINGS_THEME_CHANGE: "settings_theme_change",

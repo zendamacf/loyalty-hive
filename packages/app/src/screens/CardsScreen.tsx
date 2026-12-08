@@ -39,6 +39,7 @@ import {
 import {
   type GetApiV1CardsResponse,
   getApiV1CardsOptions,
+  getApiV1SharesIncomingInvitesOptions,
 } from "@/lib/api-client";
 import {
   CARD_SORT_OPTIONS,
@@ -113,6 +114,9 @@ export const CardsScreen = () => {
     refetchIntervalInBackground: false,
   });
   const { error: queryError, isError, isPending, refetch } = query;
+  // Invites to accept in the app, also when their email was not sent.
+  const incomingInvites = useQuery(getApiV1SharesIncomingInvitesOptions());
+  const hasIncomingInvites = (incomingInvites.data?.length ?? 0) > 0;
 
   const { data: cachedOrFresh, isOffline } = useOfflineFallback(
     query,
@@ -148,7 +152,7 @@ export const CardsScreen = () => {
   );
 
   const { refreshing, onRefresh } = usePullToRefresh(async () => {
-    await refetch();
+    await Promise.all([refetch(), incomingInvites.refetch()]);
   });
   const refreshControl = useThemedRefreshControl(refreshing, onRefresh);
 
@@ -270,6 +274,24 @@ export const CardsScreen = () => {
       </View>
 
       {isOffline ? <OfflineNotice /> : null}
+
+      {hasIncomingInvites ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push(Routes.SHARING)}
+          style={({ pressed }) => [
+            styles.inviteNotice,
+            { borderColor: theme.border, backgroundColor: theme.surface },
+            pressed && styles.headerButtonPressed,
+          ]}
+          testID="incoming-invites-notice"
+        >
+          <UsersIcon color={theme.primary} size={icon.md} />
+          <Text style={[styles.inviteNoticeText, { color: theme.textPrimary }]}>
+            {t("incomingInvitesNotice")}
+          </Text>
+        </Pressable>
+      ) : null}
 
       <DataLoadStatus error={error} loaded={loaded} loadingLabel={t("loading")}>
         <FlatList
@@ -414,6 +436,20 @@ const styles = StyleSheet.create({
   titleWrap: {
     height: 56,
     justifyContent: "center",
+  },
+  inviteNotice: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    borderWidth: 1,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    marginBottom: spacing.md,
+  },
+  inviteNoticeText: {
+    ...typography.body,
+    flex: 1,
   },
   searchRow: {
     flexDirection: "row",

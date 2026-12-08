@@ -686,7 +686,7 @@ export type GetApiV1CardsByIdResponses = {
 export type GetApiV1CardsByIdResponse = GetApiV1CardsByIdResponses[keyof GetApiV1CardsByIdResponses];
 
 export type PatchApiV1CardsByIdData = {
-    body: {
+    body?: {
         label?: string | null;
         view?: '1D' | '2D' | null;
     };
@@ -945,6 +945,40 @@ export type GetApiV1SharesIncomingResponses = {
 
 export type GetApiV1SharesIncomingResponse = GetApiV1SharesIncomingResponses[keyof GetApiV1SharesIncomingResponses];
 
+export type GetApiV1SharesIncomingInvitesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/shares/incoming/invites';
+};
+
+export type GetApiV1SharesIncomingInvitesErrors = {
+    /**
+     * Unauthorized
+     */
+    401: {
+        error: string;
+    };
+};
+
+export type GetApiV1SharesIncomingInvitesError = GetApiV1SharesIncomingInvitesErrors[keyof GetApiV1SharesIncomingInvitesErrors];
+
+export type GetApiV1SharesIncomingInvitesResponses = {
+    /**
+     * Successful response
+     */
+    200: Array<{
+        id: string;
+        scope: 'card' | 'account';
+        cardId: string | null;
+        email: string;
+        createdAt: string;
+        expiresAt: string;
+    }>;
+};
+
+export type GetApiV1SharesIncomingInvitesResponse = GetApiV1SharesIncomingInvitesResponses[keyof GetApiV1SharesIncomingInvitesResponses];
+
 export type PostApiV1SharesPreviewData = {
     body: {
         token: string;
@@ -1042,6 +1076,96 @@ export type PostApiV1SharesAcceptResponses = {
 };
 
 export type PostApiV1SharesAcceptResponse = PostApiV1SharesAcceptResponses[keyof PostApiV1SharesAcceptResponses];
+
+export type PostApiV1SharesInvitesByIdAcceptData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/shares/invites/{id}/accept';
+};
+
+export type PostApiV1SharesInvitesByIdAcceptErrors = {
+    /**
+     * Invalid request input
+     */
+    400: {
+        error: string;
+        issues: Array<unknown>;
+    };
+    /**
+     * Unauthorized
+     */
+    401: {
+        error: string;
+    };
+    /**
+     * Invite not found
+     */
+    404: {
+        error: string;
+    };
+    /**
+     * This invite was used, has expired, or was cancelled
+     */
+    410: {
+        error: string;
+    };
+};
+
+export type PostApiV1SharesInvitesByIdAcceptError = PostApiV1SharesInvitesByIdAcceptErrors[keyof PostApiV1SharesInvitesByIdAcceptErrors];
+
+export type PostApiV1SharesInvitesByIdAcceptResponses = {
+    /**
+     * Invite accepted
+     */
+    204: void;
+};
+
+export type PostApiV1SharesInvitesByIdAcceptResponse = PostApiV1SharesInvitesByIdAcceptResponses[keyof PostApiV1SharesInvitesByIdAcceptResponses];
+
+export type PostApiV1SharesInvitesByIdDeclineData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/v1/shares/invites/{id}/decline';
+};
+
+export type PostApiV1SharesInvitesByIdDeclineErrors = {
+    /**
+     * Invalid request input
+     */
+    400: {
+        error: string;
+        issues: Array<unknown>;
+    };
+    /**
+     * Unauthorized
+     */
+    401: {
+        error: string;
+    };
+    /**
+     * Invite not found
+     */
+    404: {
+        error: string;
+    };
+};
+
+export type PostApiV1SharesInvitesByIdDeclineError = PostApiV1SharesInvitesByIdDeclineErrors[keyof PostApiV1SharesInvitesByIdDeclineErrors];
+
+export type PostApiV1SharesInvitesByIdDeclineResponses = {
+    /**
+     * Invite declined
+     */
+    204: void;
+};
+
+export type PostApiV1SharesInvitesByIdDeclineResponse = PostApiV1SharesInvitesByIdDeclineResponses[keyof PostApiV1SharesInvitesByIdDeclineResponses];
 
 export type DeleteApiV1SharesInvitesByIdData = {
     body?: never;

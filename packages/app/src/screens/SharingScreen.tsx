@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 
@@ -20,10 +21,14 @@ import {
   deleteApiV1SharesInvitesById,
   getApiV1CardsOptions,
   getApiV1CardsQueryKey,
+  getApiV1SharesIncomingInvitesOptions,
+  getApiV1SharesIncomingInvitesQueryKey,
   getApiV1SharesIncomingOptions,
   getApiV1SharesIncomingQueryKey,
   getApiV1SharesOutgoingOptions,
   getApiV1SharesOutgoingQueryKey,
+  postApiV1SharesInvitesByIdAccept,
+  postApiV1SharesInvitesByIdDecline,
 } from "@/lib/api-client";
 import { resolveCardHeadings } from "@/lib/cardHeadings";
 import { getErrorMessage } from "@/lib/getErrorMessage";
@@ -31,33 +36,76 @@ import { showShareCardSheet } from "@/sheets";
 import { radius, spacing, typography } from "@/theme/theme";
 import { useTheme } from "@/theme/useTheme";
 
+type RowAction = {
+  label: string;
+  /** Destructive actions ask first. */
+  confirm?: { title: string; message: string };
+  run: () => Promise<unknown>;
+};
+
 type Row = {
   id: string;
   email: string;
   what: string;
-  actionLabel: string;
-  confirmTitle: string;
-  confirmMessage: string;
-  run: () => Promise<unknown>;
+  actions: RowAction[];
 };
 
-const ShareRow = ({ row, showDivider }: { row: Row; showDivider: boolean }) => {
+const RowActionButton = ({
+  action,
+  email,
+}: {
+  action: RowAction;
+  email: string;
+}) => {
   const { t } = useTranslation(I18nNamespace.Sharing);
   const { theme } = useTheme();
 
-  const confirm = () =>
-    Alert.alert(row.confirmTitle, row.confirmMessage, [
+  const [running, setRunning] = useState(false);
+
+  const run = () => {
+    setRunning(true);
+    action
+      .run()
+      .catch((err: unknown) => {
+        Alert.alert(t("actionErrorTitle"), getErrorMessage(err));
+      })
+      .finally(() => setRunning(false));
+  };
+
+  const onPress = () => {
+    const { confirm } = action;
+    if (!confirm) {
+      run();
+      return;
+    }
+    Alert.alert(confirm.title, confirm.message, [
       { text: t("keep"), style: "cancel" },
-      {
-        text: row.actionLabel,
-        style: "destructive",
-        onPress: () => {
-          row.run().catch((err: unknown) => {
-            Alert.alert(t("actionErrorTitle"), getErrorMessage(err));
-          });
-        },
-      },
+      { text: action.label, style: "destructive", onPress: run },
     ]);
+  };
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${action.label}, ${email}`}
+      accessibilityState={{ disabled: running }}
+      disabled={running}
+      onPress={onPress}
+    >
+      <Text
+        style={[
+          typography.bodySemibold,
+          { color: action.confirm ? theme.error : theme.primary },
+        ]}
+      >
+        {action.label}
+      </Text>
+    </Pressable>
+  );
+};
+
+const ShareRow = ({ row, showDivider }: { row: Row; showDivider: boolean }) => {
+  const { theme } = useTheme();
 
   return (
     <View
@@ -77,15 +125,15 @@ const ShareRow = ({ row, showDivider }: { row: Row; showDivider: boolean }) => {
           {row.what}
         </Text>
       </View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${row.actionLabel}, ${row.email}`}
-        onPress={confirm}
-      >
-        <Text style={[typography.bodySemibold, { color: theme.error }]}>
-          {row.actionLabel}
-        </Text>
-      </Pressable>
+      <View style={styles.rowActions}>
+        {row.actions.map((action) => (
+          <RowActionButton
+            key={action.label}
+            action={action}
+            email={row.email}
+          />
+        ))}
+      </View>
     </View>
   );
 };
@@ -129,6 +177,7 @@ export const SharingScreen = () => {
 
   const outgoing = useQuery(getApiV1SharesOutgoingOptions());
   const incoming = useQuery(getApiV1SharesIncomingOptions());
+  const incomingInvites = useQuery(getApiV1SharesIncomingInvitesOptions());
   // Card names for card shares. Shared and owned cards are both in this list.
   const cards = useQuery(getApiV1CardsOptions());
 
@@ -151,6 +200,7 @@ export const SharingScreen = () => {
       [
         getApiV1SharesOutgoingQueryKey(),
         getApiV1SharesIncomingQueryKey(),
+        getApiV1SharesIncomingInvitesQueryKey(),
         getApiV1CardsQueryKey(),
       ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
     );
@@ -167,24 +217,77 @@ export const SharingScreen = () => {
     await refresh();
   };
 
+  const acceptInvite = async (id: string, scope: string) => {
+    await postApiV1SharesInvitesByIdAccept({
+      path: { id },
+      throwOnError: true,
+    });
+    void trackAppEvent(AnalyticsEvents.SHARE_ACCEPT, {
+      scope,
+      source: "in_app",
+    });
+    await refresh();
+  };
+
+  const declineInvite = async (id: string) => {
+    await postApiV1SharesInvitesByIdDecline({
+      path: { id },
+      throwOnError: true,
+    });
+    void trackAppEvent(AnalyticsEvents.SHARE_INVITE_DECLINE);
+    await refresh();
+  };
+
+  const invitesForYou: Row[] = (incomingInvites.data ?? []).map((invite) => ({
+    id: invite.id,
+    email: invite.email,
+    what: what(invite),
+    actions: [
+      {
+        label: t("decline"),
+        confirm: {
+          title: t("declineTitle"),
+          message: t("declineMessage", { email: invite.email }),
+        },
+        run: () => declineInvite(invite.id),
+      },
+      {
+        label: t("accept"),
+        run: () => acceptInvite(invite.id, invite.scope),
+      },
+    ],
+  }));
+
   const sharedByYou: Row[] = [
     ...(outgoing.data?.shares ?? []).map((share) => ({
       id: share.id,
       email: share.email,
       what: what(share),
-      actionLabel: t("stopSharing"),
-      confirmTitle: t("stopSharingTitle"),
-      confirmMessage: t("stopSharingMessage", { email: share.email }),
-      run: () => stopShare(share.id, "owner"),
+      actions: [
+        {
+          label: t("stopSharing"),
+          confirm: {
+            title: t("stopSharingTitle"),
+            message: t("stopSharingMessage", { email: share.email }),
+          },
+          run: () => stopShare(share.id, "owner"),
+        },
+      ],
     })),
     ...(outgoing.data?.invites ?? []).map((invite) => ({
       id: invite.id,
       email: invite.email,
       what: t("invitePending", { what: what(invite) }),
-      actionLabel: t("cancelInvite"),
-      confirmTitle: t("cancelInviteTitle"),
-      confirmMessage: t("cancelInviteMessage", { email: invite.email }),
-      run: () => cancelInvite(invite.id),
+      actions: [
+        {
+          label: t("cancelInvite"),
+          confirm: {
+            title: t("cancelInviteTitle"),
+            message: t("cancelInviteMessage", { email: invite.email }),
+          },
+          run: () => cancelInvite(invite.id),
+        },
+      ],
     })),
   ];
 
@@ -192,13 +295,19 @@ export const SharingScreen = () => {
     id: share.id,
     email: share.email,
     what: what(share),
-    actionLabel: t("leave"),
-    confirmTitle: t("leaveTitle"),
-    confirmMessage: t("leaveMessage", { email: share.email }),
-    run: () => stopShare(share.id, "recipient"),
+    actions: [
+      {
+        label: t("leave"),
+        confirm: {
+          title: t("leaveTitle"),
+          message: t("leaveMessage", { email: share.email }),
+        },
+        run: () => stopShare(share.id, "recipient"),
+      },
+    ],
   }));
 
-  const failed = outgoing.error ?? incoming.error;
+  const failed = outgoing.error ?? incoming.error ?? incomingInvites.error;
 
   return (
     <ScreenShell
@@ -215,10 +324,21 @@ export const SharingScreen = () => {
         <ScreenHeader title={t("title")} actions={<CloseButton />} embedded />
         <DataLoadStatus
           error={failed ? getErrorMessage(failed) : null}
-          loaded={outgoing.isSuccess && incoming.isSuccess}
+          loaded={
+            outgoing.isSuccess &&
+            incoming.isSuccess &&
+            incomingInvites.isSuccess
+          }
           loadingLabel={t("loading")}
         >
           <View style={styles.sections}>
+            {invitesForYou.length > 0 ? (
+              <Section
+                label={t("invitesForYou")}
+                rows={invitesForYou}
+                emptyText=""
+              />
+            ) : null}
             <Section
               label={t("sharedByYou")}
               rows={sharedByYou}
@@ -259,6 +379,10 @@ const styles = StyleSheet.create({
   rowText: {
     flex: 1,
     gap: 2,
+  },
+  rowActions: {
+    flexDirection: "row",
+    gap: spacing.md,
   },
   footer: {
     paddingTop: spacing.md,

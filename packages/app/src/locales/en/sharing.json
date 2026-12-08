@@ -19,5 +19,10 @@
   "leaveTitle": "Leave share?",
   "leaveMessage": "You will not see the cards from {{email}} any more.",
   "keep": "Keep",
-  "actionErrorTitle": "Could not change the share"
+  "actionErrorTitle": "Could not change the share",
+  "invitesForYou": "Invites for you",
+  "accept": "Accept",
+  "decline": "Decline",
+  "declineTitle": "Decline invite?",
+  "declineMessage": "You will not see the cards from {{email}}. They can invite you again."
 }

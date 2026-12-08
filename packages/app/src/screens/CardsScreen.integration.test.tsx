@@ -15,7 +15,11 @@ import { savePendingShareToken } from "@/lib/pending-share";
 import { THEME_STORAGE_KEY } from "@/theme/theme.constants";
 import { lightTheme } from "@/theme/themes";
 import { defaultCardsResponse, testCards } from "../../test/fixtures/cards";
-import { getApiV1CardsMock, resolveApiMock } from "../../test/mocks/api-client";
+import {
+  getApiV1CardsMock,
+  getApiV1SharesIncomingInvitesMock,
+  resolveApiMock,
+} from "../../test/mocks/api-client";
 import { getExpoRouterMocks } from "../../test/mocks/expo-router";
 import {
   changeText,
@@ -286,6 +290,50 @@ describe("[Integration] CardsScreen", () => {
         [CARD_CODE_FROM_CARDS_PARAM]: CARD_CODE_FROM_CARDS_VALUE,
       },
     });
+  });
+
+  it("shows a notice for invites to accept and opens sharing", async () => {
+    const defaultInvites =
+      getApiV1SharesIncomingInvitesMock.getMockImplementation();
+    getApiV1SharesIncomingInvitesMock.mockImplementation(() =>
+      Promise.resolve({
+        data: [
+          {
+            id: "00000000-0000-4000-8000-0000000000aa",
+            scope: "account" as const,
+            cardId: null,
+            email: "owner@example.com",
+            createdAt: "2026-11-01T00:00:00.000Z",
+            expiresAt: "2026-12-01T00:00:00.000Z",
+          },
+        ],
+      }),
+    );
+    try {
+      const { findByText } = await renderWithProviders(<CardsScreen />);
+
+      await press(
+        await findByText("Cards have been shared with you. Tap to accept."),
+      );
+
+      expect(expoRouterMocks.push).toHaveBeenCalledWith(Routes.SHARING);
+    } finally {
+      if (defaultInvites) {
+        getApiV1SharesIncomingInvitesMock.mockImplementation(defaultInvites);
+      }
+    }
+  });
+
+  it("shows no invite notice when there are no invites", async () => {
+    const { findByTestId, queryByTestId } = await renderWithProviders(
+      <CardsScreen />,
+    );
+
+    await findByTestId("cards-list");
+    await waitFor(() =>
+      expect(getApiV1SharesIncomingInvitesMock).toHaveBeenCalled(),
+    );
+    expect(queryByTestId("incoming-invites-notice")).toBeNull();
   });
 
   it("navigates to settings when settings button is pressed", async () => {

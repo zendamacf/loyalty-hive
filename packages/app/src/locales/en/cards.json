@@ -62,5 +62,6 @@
   "acceptShareExpired": "This link was already used, has expired, or was cancelled.",
   "acceptShareBack": "Go to my cards",
   "shareAllCardsTitle": "Share all my cards",
-  "shareAccountIntro": "They will see every card in your wallet, including cards that you add later. They cannot change them. You can stop at any time."
+  "shareAccountIntro": "They will see every card in your wallet, including cards that you add later. They cannot change them. You can stop at any time.",
+  "incomingInvitesNotice": "Cards have been shared with you. Tap to accept."
 }

@@ -1,6 +1,17 @@
 import { createHash, randomBytes } from "node:crypto";
 
-import { and, desc, eq, gt, inArray, isNotNull, isNull, or } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  isNull,
+  ne,
+  or,
+} from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { db } from "../db/client.js";
 import {
   cardShares,
@@ -22,6 +33,8 @@ import { sendTemplatedEmail } from "./mail/send-templated-email.js";
  *   same for all emails, and there is an invite row for each email. Thus the
  *   response, the limits and the owner's lists do not show which accounts exist.
  *   The email is sent in the background, so the response time does not show it.
+ * - The recipient also sees pending invites in the app, so an invite works
+ *   when its email was not sent (a limit, or a send error) or was lost.
  * - Token: 32 random bytes, base64url. Only the SHA-256 hash is stored. The
  *   token expires after SHARE_INVITE_TTL_DAYS and works one time.
  * - Limits (SHARE_LIMITS) count invite rows, also cancelled ones. When the
@@ -180,14 +193,6 @@ export async function createShareInvite(
       isNull(users.deletedAt),
     ),
   );
-  const emailsFromOwner = await db.$count(
-    shareInvites,
-    and(
-      eq(shareInvites.ownerId, ownerId),
-      eq(shareInvites.recipientEmail, email),
-      gt(shareInvites.emailedAt, dayAgo),
-    ),
-  );
   const emailsToRecipient = await db.$count(
     shareInvites,
     and(
@@ -197,7 +202,6 @@ export async function createShareInvite(
   );
   const sendEmail =
     recipientAccounts > 0 &&
-    emailsFromOwner === 0 &&
     emailsToRecipient < SHARE_LIMITS.maxEmailsPerRecipientPerDay;
 
   const token = randomBytes(32).toString("base64url");
@@ -248,10 +252,13 @@ export type ShareInviteLookup =
     }
   | { ok: false; reason: "invalid" | "expired" | "wrong_account" };
 
+/** An invite from the emailed link (`token`), or from the list in the app (`id`). */
+export type ShareInviteRef = { token: string } | { id: string };
+
 /** Finds a pending invite for the user. The user email must match the invite. */
 export async function findShareInviteForRecipient(
   userId: string,
-  token: string,
+  ref: ShareInviteRef,
 ): Promise<ShareInviteLookup> {
   const [row] = await db
     .select({
@@ -269,7 +276,11 @@ export async function findShareInviteForRecipient(
     .from(shareInvites)
     .innerJoin(users, eq(users.id, shareInvites.ownerId))
     .leftJoin(cards, eq(cards.id, shareInvites.cardId))
-    .where(eq(shareInvites.tokenHash, hashShareToken(token)));
+    .where(
+      "token" in ref
+        ? eq(shareInvites.tokenHash, hashShareToken(ref.token))
+        : eq(shareInvites.id, ref.id),
+    );
   if (!row) return { ok: false, reason: "invalid" };
 
   const [user] = await db
@@ -307,9 +318,9 @@ export async function findShareInviteForRecipient(
 
 export async function acceptShareInvite(
   userId: string,
-  token: string,
+  ref: ShareInviteRef,
 ): Promise<{ ok: true } | Extract<ShareInviteLookup, { ok: false }>> {
-  const found = await findShareInviteForRecipient(userId, token);
+  const found = await findShareInviteForRecipient(userId, ref);
   if (!found.ok) return found;
   const { invite } = found;
 
@@ -337,4 +348,67 @@ export async function acceptShareInvite(
   });
 
   return accepted ? { ok: true } : { ok: false, reason: "expired" };
+}
+
+export type IncomingShareInvite = {
+  id: string;
+  scope: ShareScope;
+  cardId: string | null;
+  ownerEmail: string;
+  createdAt: Date;
+  expiresAt: Date;
+};
+
+/**
+ * Pending invites to the user's email, also invites whose email was not sent.
+ * Invites from deleted accounts or for deleted cards are not shown.
+ */
+export async function listIncomingShareInvites(
+  userId: string,
+): Promise<IncomingShareInvite[]> {
+  const owners = alias(users, "owners");
+  return db
+    .select({
+      id: shareInvites.id,
+      scope: shareInvites.scope,
+      cardId: shareInvites.cardId,
+      ownerEmail: owners.email,
+      createdAt: shareInvites.createdAt,
+      expiresAt: shareInvites.expiresAt,
+    })
+    .from(shareInvites)
+    .innerJoin(users, eq(lower(users.email), shareInvites.recipientEmail))
+    .innerJoin(owners, eq(owners.id, shareInvites.ownerId))
+    .leftJoin(cards, eq(cards.id, shareInvites.cardId))
+    .where(
+      and(
+        eq(users.id, userId),
+        ne(shareInvites.ownerId, userId),
+        eq(shareInvites.status, "pending"),
+        gt(shareInvites.expiresAt, new Date()),
+        isNull(owners.deletedAt),
+        isNull(cards.deletedAt),
+      ),
+    )
+    .orderBy(desc(shareInvites.createdAt));
+}
+
+/**
+ * The recipient declines a pending invite. Returns false when there is none.
+ * Like a cancel: if the owner invites again, the invite is shown again.
+ */
+export async function declineShareInvite(
+  userId: string,
+  inviteId: string,
+): Promise<boolean> {
+  const found = await findShareInviteForRecipient(userId, { id: inviteId });
+  if (!found.ok) return false;
+  const [declined] = await db
+    .update(shareInvites)
+    .set({ status: "cancelled" })
+    .where(
+      and(eq(shareInvites.id, inviteId), eq(shareInvites.status, "pending")),
+    )
+    .returning({ id: shareInvites.id });
+  return declined !== undefined;
 }

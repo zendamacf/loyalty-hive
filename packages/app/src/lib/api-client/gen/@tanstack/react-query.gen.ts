@@ -3,8 +3,8 @@
 import { queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { deleteApiV1AuthMe, deleteApiV1CardsById, deleteApiV1SharesById, deleteApiV1SharesInvitesById, getApiV1AuthMe, getApiV1Brands, getApiV1Cards, getApiV1CardsById, getApiV1SharesIncoming, getApiV1SharesOutgoing, type Options, patchApiV1CardsById, postApiV1AuthForgotPassword, postApiV1AuthLogin, postApiV1AuthResendVerification, postApiV1AuthResetPassword, postApiV1AuthSignup, postApiV1AuthVerifyEmail, postApiV1BrandRequests, postApiV1Cards, postApiV1CardsByIdView, postApiV1Shares, postApiV1SharesAccept, postApiV1SharesPreview } from '../sdk.gen';
-import type { DeleteApiV1AuthMeData, DeleteApiV1AuthMeError, DeleteApiV1AuthMeResponse, DeleteApiV1CardsByIdData, DeleteApiV1CardsByIdError, DeleteApiV1CardsByIdResponse, DeleteApiV1SharesByIdData, DeleteApiV1SharesByIdError, DeleteApiV1SharesByIdResponse, DeleteApiV1SharesInvitesByIdData, DeleteApiV1SharesInvitesByIdError, DeleteApiV1SharesInvitesByIdResponse, GetApiV1AuthMeData, GetApiV1AuthMeError, GetApiV1AuthMeResponse, GetApiV1BrandsData, GetApiV1BrandsError, GetApiV1BrandsResponse, GetApiV1CardsByIdData, GetApiV1CardsByIdError, GetApiV1CardsByIdResponse, GetApiV1CardsData, GetApiV1CardsError, GetApiV1CardsResponse, GetApiV1SharesIncomingData, GetApiV1SharesIncomingError, GetApiV1SharesIncomingResponse, GetApiV1SharesOutgoingData, GetApiV1SharesOutgoingError, GetApiV1SharesOutgoingResponse, PatchApiV1CardsByIdData, PatchApiV1CardsByIdError, PatchApiV1CardsByIdResponse, PostApiV1AuthForgotPasswordData, PostApiV1AuthForgotPasswordError, PostApiV1AuthForgotPasswordResponse, PostApiV1AuthLoginData, PostApiV1AuthLoginError, PostApiV1AuthLoginResponse, PostApiV1AuthResendVerificationData, PostApiV1AuthResendVerificationError, PostApiV1AuthResendVerificationResponse, PostApiV1AuthResetPasswordData, PostApiV1AuthResetPasswordError, PostApiV1AuthResetPasswordResponse, PostApiV1AuthSignupData, PostApiV1AuthSignupError, PostApiV1AuthSignupResponse, PostApiV1AuthVerifyEmailData, PostApiV1AuthVerifyEmailError, PostApiV1AuthVerifyEmailResponse, PostApiV1BrandRequestsData, PostApiV1BrandRequestsError, PostApiV1BrandRequestsResponse, PostApiV1CardsByIdViewData, PostApiV1CardsByIdViewError, PostApiV1CardsByIdViewResponse, PostApiV1CardsData, PostApiV1CardsError, PostApiV1CardsResponse, PostApiV1SharesAcceptData, PostApiV1SharesAcceptError, PostApiV1SharesAcceptResponse, PostApiV1SharesData, PostApiV1SharesError, PostApiV1SharesPreviewData, PostApiV1SharesPreviewError, PostApiV1SharesPreviewResponse, PostApiV1SharesResponse } from '../types.gen';
+import { deleteApiV1AuthMe, deleteApiV1CardsById, deleteApiV1SharesById, deleteApiV1SharesInvitesById, getApiV1AuthMe, getApiV1Brands, getApiV1Cards, getApiV1CardsById, getApiV1SharesIncoming, getApiV1SharesIncomingInvites, getApiV1SharesOutgoing, type Options, patchApiV1CardsById, postApiV1AuthForgotPassword, postApiV1AuthLogin, postApiV1AuthResendVerification, postApiV1AuthResetPassword, postApiV1AuthSignup, postApiV1AuthVerifyEmail, postApiV1BrandRequests, postApiV1Cards, postApiV1CardsByIdView, postApiV1Shares, postApiV1SharesAccept, postApiV1SharesInvitesByIdAccept, postApiV1SharesInvitesByIdDecline, postApiV1SharesPreview } from '../sdk.gen';
+import type { DeleteApiV1AuthMeData, DeleteApiV1AuthMeError, DeleteApiV1AuthMeResponse, DeleteApiV1CardsByIdData, DeleteApiV1CardsByIdError, DeleteApiV1CardsByIdResponse, DeleteApiV1SharesByIdData, DeleteApiV1SharesByIdError, DeleteApiV1SharesByIdResponse, DeleteApiV1SharesInvitesByIdData, DeleteApiV1SharesInvitesByIdError, DeleteApiV1SharesInvitesByIdResponse, GetApiV1AuthMeData, GetApiV1AuthMeError, GetApiV1AuthMeResponse, GetApiV1BrandsData, GetApiV1BrandsError, GetApiV1BrandsResponse, GetApiV1CardsByIdData, GetApiV1CardsByIdError, GetApiV1CardsByIdResponse, GetApiV1CardsData, GetApiV1CardsError, GetApiV1CardsResponse, GetApiV1SharesIncomingData, GetApiV1SharesIncomingError, GetApiV1SharesIncomingInvitesData, GetApiV1SharesIncomingInvitesError, GetApiV1SharesIncomingInvitesResponse, GetApiV1SharesIncomingResponse, GetApiV1SharesOutgoingData, GetApiV1SharesOutgoingError, GetApiV1SharesOutgoingResponse, PatchApiV1CardsByIdData, PatchApiV1CardsByIdError, PatchApiV1CardsByIdResponse, PostApiV1AuthForgotPasswordData, PostApiV1AuthForgotPasswordError, PostApiV1AuthForgotPasswordResponse, PostApiV1AuthLoginData, PostApiV1AuthLoginError, PostApiV1AuthLoginResponse, PostApiV1AuthResendVerificationData, PostApiV1AuthResendVerificationError, PostApiV1AuthResendVerificationResponse, PostApiV1AuthResetPasswordData, PostApiV1AuthResetPasswordError, PostApiV1AuthResetPasswordResponse, PostApiV1AuthSignupData, PostApiV1AuthSignupError, PostApiV1AuthSignupResponse, PostApiV1AuthVerifyEmailData, PostApiV1AuthVerifyEmailError, PostApiV1AuthVerifyEmailResponse, PostApiV1BrandRequestsData, PostApiV1BrandRequestsError, PostApiV1BrandRequestsResponse, PostApiV1CardsByIdViewData, PostApiV1CardsByIdViewError, PostApiV1CardsByIdViewResponse, PostApiV1CardsData, PostApiV1CardsError, PostApiV1CardsResponse, PostApiV1SharesAcceptData, PostApiV1SharesAcceptError, PostApiV1SharesAcceptResponse, PostApiV1SharesData, PostApiV1SharesError, PostApiV1SharesInvitesByIdAcceptData, PostApiV1SharesInvitesByIdAcceptError, PostApiV1SharesInvitesByIdAcceptResponse, PostApiV1SharesInvitesByIdDeclineData, PostApiV1SharesInvitesByIdDeclineError, PostApiV1SharesInvitesByIdDeclineResponse, PostApiV1SharesPreviewData, PostApiV1SharesPreviewError, PostApiV1SharesPreviewResponse, PostApiV1SharesResponse } from '../types.gen';
 
 /**
  * Sign in with email and password; returns a short-lived JWT access token (lifetime via `JWT_ACCESS_TTL`, default 7d). There is no refresh token — sign in again after expiry. Rate limits (defaults): 10 requests/minute per IP and 5/minute per email (see `RATE_LIMIT_AUTH_*` env vars).
@@ -316,7 +316,7 @@ export const postApiV1CardsByIdViewMutation = (options?: Partial<Options<PostApi
 };
 
 /**
- * Invite another account to see one card (`scope: card`) or all your cards, also cards you add later (`scope: account`). The response is the same whether or not an account has the email (no user enumeration). Only existing, verified accounts get an email. Limits: 10 pending invites, 20 invites in 24 hours, 10 recipients for each card or account, and 1 email to the same recipient in 24 hours.
+ * Invite another account to see one card (`scope: card`) or all your cards, also cards you add later (`scope: account`). The response is the same whether or not an account has the email (no user enumeration). Only existing, verified accounts get an email, at most 5 in 24 hours for each recipient. The recipient also sees the invite in `GET /shares/incoming/invites`. Limits: 10 pending invites, 20 invites in 24 hours, and 10 recipients for each card or account.
  */
 export const postApiV1SharesMutation = (options?: Partial<Options<PostApiV1SharesData>>): UseMutationOptions<PostApiV1SharesResponse, PostApiV1SharesError, Options<PostApiV1SharesData>> => {
     const mutationOptions: UseMutationOptions<PostApiV1SharesResponse, PostApiV1SharesError, Options<PostApiV1SharesData>> = {
@@ -368,6 +368,24 @@ export const getApiV1SharesIncomingOptions = (options?: Options<GetApiV1SharesIn
     queryKey: getApiV1SharesIncomingQueryKey(options)
 });
 
+export const getApiV1SharesIncomingInvitesQueryKey = (options?: Options<GetApiV1SharesIncomingInvitesData>) => createQueryKey('getApiV1SharesIncomingInvites', options);
+
+/**
+ * Pending invites to your email from other accounts, also invites whose email was not sent. Accept or decline them with `POST /shares/invites/{id}/accept` and `POST /shares/invites/{id}/decline`. `email` is the owner's email.
+ */
+export const getApiV1SharesIncomingInvitesOptions = (options?: Options<GetApiV1SharesIncomingInvitesData>) => queryOptions<GetApiV1SharesIncomingInvitesResponse, GetApiV1SharesIncomingInvitesError, GetApiV1SharesIncomingInvitesResponse, ReturnType<typeof getApiV1SharesIncomingInvitesQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getApiV1SharesIncomingInvites({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getApiV1SharesIncomingInvitesQueryKey(options)
+});
+
 /**
  * Show an invite from the emailed link before you accept it. You must be logged in with the invited email.
  */
@@ -392,6 +410,40 @@ export const postApiV1SharesAcceptMutation = (options?: Partial<Options<PostApiV
     const mutationOptions: UseMutationOptions<PostApiV1SharesAcceptResponse, PostApiV1SharesAcceptError, Options<PostApiV1SharesAcceptData>> = {
         mutationFn: async (fnOptions) => {
             const { data } = await postApiV1SharesAccept({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Accept a pending invite to your email, from `GET /shares/incoming/invites`.
+ */
+export const postApiV1SharesInvitesByIdAcceptMutation = (options?: Partial<Options<PostApiV1SharesInvitesByIdAcceptData>>): UseMutationOptions<PostApiV1SharesInvitesByIdAcceptResponse, PostApiV1SharesInvitesByIdAcceptError, Options<PostApiV1SharesInvitesByIdAcceptData>> => {
+    const mutationOptions: UseMutationOptions<PostApiV1SharesInvitesByIdAcceptResponse, PostApiV1SharesInvitesByIdAcceptError, Options<PostApiV1SharesInvitesByIdAcceptData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await postApiV1SharesInvitesByIdAccept({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Decline a pending invite to your email, from `GET /shares/incoming/invites`. The invite is cancelled.
+ */
+export const postApiV1SharesInvitesByIdDeclineMutation = (options?: Partial<Options<PostApiV1SharesInvitesByIdDeclineData>>): UseMutationOptions<PostApiV1SharesInvitesByIdDeclineResponse, PostApiV1SharesInvitesByIdDeclineError, Options<PostApiV1SharesInvitesByIdDeclineData>> => {
+    const mutationOptions: UseMutationOptions<PostApiV1SharesInvitesByIdDeclineResponse, PostApiV1SharesInvitesByIdDeclineError, Options<PostApiV1SharesInvitesByIdDeclineData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await postApiV1SharesInvitesByIdDecline({
                 ...options,
                 ...fnOptions,
                 throwOnError: true

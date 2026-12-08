@@ -19,5 +19,10 @@
   "leaveTitle": "¿Salir?",
   "leaveMessage": "Ya no verás las tarjetas de {{email}}.",
   "keep": "Mantener",
-  "actionErrorTitle": "No se pudo cambiar"
+  "actionErrorTitle": "No se pudo cambiar",
+  "invitesForYou": "Invitaciones para ti",
+  "accept": "Aceptar",
+  "decline": "Rechazar",
+  "declineTitle": "¿Rechazar invitación?",
+  "declineMessage": "No verás las tarjetas de {{email}}. Puede invitarte de nuevo."
 }
