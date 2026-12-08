@@ -1,18 +1,12 @@
 import { Redirect } from "expo-router";
-import { useEffect } from "react";
 
 import { Routes } from "@/constants/routes.constants";
 import { useAuth } from "@/lib/auth";
 import { LoginScreen } from "@/screens/LoginScreen";
 
 export default function Index() {
-  const { isReady, isAuthenticated, user, refreshUser } = useAuth();
-
-  useEffect(() => {
-    if (isAuthenticated && !user) {
-      void refreshUser();
-    }
-  }, [isAuthenticated, user, refreshUser]);
+  // AuthProvider loads the user after restoring the session or signing in.
+  const { isReady, isAuthenticated, user, userUnreachable } = useAuth();
 
   if (!isReady) {
     return null;
@@ -20,7 +14,8 @@ export default function Index() {
 
   if (isAuthenticated) {
     if (!user) {
-      return null;
+      // Offline: open the cards, which work from the offline cache.
+      return userUnreachable ? <Redirect href={Routes.CARDS} /> : null;
     }
     if (!user.emailVerified) {
       return (

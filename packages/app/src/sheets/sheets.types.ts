@@ -17,11 +17,6 @@ export type EditCardSheetPayload = {
   activeSegmentColor?: string;
 };
 
-export type EditCardSheetReturnValue = {
-  label: string;
-  view: CardView;
-};
-
 export type DeleteCardSheetPayload = {
   cardId: string;
 };
@@ -52,7 +47,6 @@ declare module "react-native-actions-sheet" {
     }>;
     [SheetIds.EDIT_CARD]: SheetDefinition<{
       payload: EditCardSheetPayload;
-      returnValue: EditCardSheetReturnValue;
     }>;
     [SheetIds.DELETE_CARD]: SheetDefinition<{
       payload: DeleteCardSheetPayload;

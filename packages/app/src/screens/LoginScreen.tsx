@@ -1,5 +1,4 @@
 import { router } from "expo-router";
-import { EyeIcon, EyeOffIcon } from "lucide-react-native";
 import { type ComponentRef, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -7,11 +6,12 @@ import {
   Pressable,
   StyleSheet,
   Text,
-  TextInput,
+  type TextInput,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-
+import { PasswordField } from "@/components/PasswordField";
+import { TextField } from "@/components/TextField";
 import { Routes } from "@/constants/routes.constants";
 import { I18nNamespace } from "@/i18n/i18n.constants";
 import {
@@ -31,7 +31,7 @@ import { getErrorMessage, isGenericErrorMessage } from "@/lib/getErrorMessage";
 import { AppTitle } from "../components/AppTitle";
 import { Button } from "../components/Button";
 import { PasswordPolicyChecklist } from "../components/PasswordPolicyChecklist";
-import { icon as iconSize, radius, spacing, typography } from "../theme/theme";
+import { radius, spacing, typography } from "../theme/theme";
 import { useTheme } from "../theme/useTheme";
 
 const icon = require("../../assets/icon.png");
@@ -47,7 +47,6 @@ export const LoginScreen = () => {
   const [mode, setMode] = useState<AuthMode>("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -210,70 +209,29 @@ export const LoginScreen = () => {
           {mode === "login" ? t("subtitleLogin") : t("subtitleSignup")}
         </Text>
 
-        <TextInput
+        <TextField
           autoCapitalize="none"
           autoCorrect={false}
           editable={!isSubmitting}
           keyboardType="email-address"
           placeholder={t("email")}
-          placeholderTextColor={theme.textSecondary}
           returnKeyType="next"
           submitBehavior="submit"
-          style={[
-            styles.input,
-            {
-              backgroundColor: theme.surface,
-              borderColor: theme.border,
-              color: theme.textPrimary,
-            },
-          ]}
           value={email}
           onChangeText={setEmail}
           onSubmitEditing={() => passwordRef.current?.focus()}
         />
-        <View
-          style={[
-            styles.passwordField,
-            {
-              backgroundColor: theme.surface,
-              borderColor: theme.border,
-            },
-          ]}
-        >
-          <TextInput
-            ref={passwordRef}
-            autoCapitalize="none"
-            autoCorrect={false}
-            editable={!isSubmitting}
-            placeholder={t("password")}
-            placeholderTextColor={theme.textSecondary}
-            returnKeyType="go"
-            secureTextEntry={!showPassword}
-            style={[styles.passwordInput, { color: theme.textPrimary }]}
-            value={password}
-            onChangeText={setPassword}
-            onSubmitEditing={() => {
-              if (!isSubmitting) void submit();
-            }}
-          />
-          <Pressable
-            accessibilityLabel={
-              showPassword ? t("hidePassword") : t("showPassword")
-            }
-            accessibilityRole="button"
-            disabled={isSubmitting}
-            hitSlop={8}
-            style={styles.passwordToggle}
-            testID="password-toggle"
-            onPress={() => setShowPassword((visible) => !visible)}
-          >
-            {showPassword ? (
-              <EyeOffIcon color={theme.textSecondary} size={iconSize.md} />
-            ) : (
-              <EyeIcon color={theme.textSecondary} size={iconSize.md} />
-            )}
-          </Pressable>
-        </View>
+        <PasswordField
+          ref={passwordRef}
+          editable={!isSubmitting}
+          placeholder={t("password")}
+          returnKeyType="go"
+          value={password}
+          onChangeText={setPassword}
+          onSubmitEditing={() => {
+            if (!isSubmitting) void submit();
+          }}
+        />
 
         {mode === "signup" && <PasswordPolicyChecklist password={password} />}
 
@@ -339,29 +297,6 @@ const styles = StyleSheet.create({
     ...typography.subtitle,
     textAlign: "center",
     marginBottom: spacing.md,
-  },
-  input: {
-    borderWidth: 1,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm + 2,
-    ...typography.body,
-  },
-  passwordField: {
-    flexDirection: "row",
-    alignItems: "center",
-    borderWidth: 1,
-    borderRadius: radius.md,
-    paddingRight: spacing.xs,
-  },
-  passwordInput: {
-    flex: 1,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm + 2,
-    ...typography.body,
-  },
-  passwordToggle: {
-    padding: spacing.xs,
   },
   error: {
     ...typography.caption,

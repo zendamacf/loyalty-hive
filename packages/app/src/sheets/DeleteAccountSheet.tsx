@@ -2,24 +2,18 @@ import { useMutation } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { useSheetRef } from "react-native-actions-sheet";
-
+import { Button } from "@/components/Button";
+import { TextField } from "@/components/TextField";
 import { Routes } from "@/constants/routes.constants";
 import { I18nNamespace } from "@/i18n/i18n.constants";
 import { AnalyticsEvents, trackAppEvent } from "@/lib/analytics";
 import { deleteApiV1AuthMeMutation } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth";
 import { getErrorMessage } from "@/lib/getErrorMessage";
-import { radius, spacing, typography } from "@/theme/theme";
+import { spacing, typography } from "@/theme/theme";
 import { useTheme } from "@/theme/useTheme";
-
 import { ActionSheetFrame } from "./ActionSheetFrame";
 import { SheetIds } from "./sheetIds";
 
@@ -71,39 +65,24 @@ export const DeleteAccountSheet = () => {
       closeAccessibilityLabel={t("closeDeleteAccountSheetA11y")}
       footer={
         <View style={styles.footerButtons}>
-          <TouchableOpacity
+          <Button
             testID="confirm-delete-account"
-            accessibilityLabel={t("deleteAccountConfirmYes")}
-            accessibilityRole="button"
-            accessibilityState={{ disabled: !canSubmit }}
+            variant="destructive"
             disabled={!canSubmit}
-            style={[
-              styles.deleteButton,
-              { backgroundColor: theme.error },
-              !canSubmit && styles.deleteButtonDisabled,
-            ]}
+            title={
+              isPending
+                ? t("deleteAccountDeleting")
+                : t("deleteAccountConfirmYes")
+            }
             onPress={() => {
               void confirmDelete();
             }}
-          >
-            <Text style={styles.deleteButtonText}>
-              {isPending
-                ? t("deleteAccountDeleting")
-                : t("deleteAccountConfirmYes")}
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            accessibilityLabel={t("deleteAccountConfirmNo")}
-            accessibilityRole="button"
-            style={[styles.dismissButton, { borderColor: theme.border }]}
+          />
+          <Button
+            variant="secondary"
+            title={t("deleteAccountConfirmNo")}
             onPress={dismiss}
-          >
-            <Text
-              style={[styles.dismissButtonText, { color: theme.textPrimary }]}
-            >
-              {t("deleteAccountConfirmNo")}
-            </Text>
-          </TouchableOpacity>
+          />
         </View>
       }
     >
@@ -113,22 +92,14 @@ export const DeleteAccountSheet = () => {
       <Text style={[styles.label, { color: theme.textPrimary }]}>
         {t("deleteAccountPasswordLabel")}
       </Text>
-      <TextInput
+      <TextField
         accessibilityLabel={t("deleteAccountPasswordLabel")}
         autoCapitalize="none"
         autoCorrect={false}
         editable={!isPending}
         placeholder={t("deleteAccountPasswordPlaceholder")}
-        placeholderTextColor={theme.textSecondary}
         secureTextEntry
-        style={[
-          styles.input,
-          {
-            backgroundColor: theme.background,
-            borderColor: theme.border,
-            color: theme.textPrimary,
-          },
-        ]}
+        style={[styles.input, { backgroundColor: theme.background }]}
         value={password}
         onChangeText={setPassword}
       />
@@ -148,12 +119,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
   },
   input: {
-    borderWidth: 1,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm + 2,
     marginTop: spacing.sm,
-    ...typography.body,
   },
   error: {
     ...typography.caption,
@@ -161,30 +127,5 @@ const styles = StyleSheet.create({
   },
   footerButtons: {
     gap: spacing.sm,
-  },
-  deleteButton: {
-    height: 48,
-    borderRadius: radius.md,
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: spacing.md,
-  },
-  deleteButtonDisabled: {
-    opacity: 0.5,
-  },
-  deleteButtonText: {
-    ...typography.bodySemibold,
-    color: "#FFFFFF",
-  },
-  dismissButton: {
-    height: 48,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: spacing.md,
-  },
-  dismissButtonText: {
-    ...typography.bodySemibold,
   },
 });

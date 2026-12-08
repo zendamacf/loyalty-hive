@@ -29,7 +29,8 @@ export function setUnauthorizedHandler(
   }
 }
 
-async function handleUnauthorized(): Promise<void> {
+/** Runs the handler once, even when several requests get a 401 at the same time. */
+export async function handleUnauthorized(): Promise<void> {
   if (handlingUnauthorized || !onUnauthorized) {
     return;
   }

@@ -186,7 +186,12 @@ export const SelectBrandScreen = () => {
                 ]}
                 onPress={openRequestBrandSheet}
               >
-                <Text style={styles.requestBrandButtonText}>
+                <Text
+                  style={[
+                    styles.requestBrandButtonText,
+                    { color: theme.onPrimary },
+                  ]}
+                >
                   {t("requestBrandAction", { name: trimmedQuery })}
                 </Text>
               </Pressable>
@@ -241,7 +246,6 @@ const styles = StyleSheet.create({
   },
   requestBrandButtonText: {
     ...typography.bodySemibold,
-    color: "#0D1B2A",
   },
   list: {
     flex: 1,

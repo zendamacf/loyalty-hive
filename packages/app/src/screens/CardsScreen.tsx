@@ -38,7 +38,6 @@ import {
 } from "@/lib/analytics";
 import {
   type GetApiV1CardsResponse,
-  getApiV1CardsOptions,
   getApiV1SharesIncomingInvitesOptions,
 } from "@/lib/api-client";
 import {
@@ -48,16 +47,12 @@ import {
 } from "@/lib/card-sort";
 import { resolveCardHeadings } from "@/lib/cardHeadings";
 import { getErrorMessage } from "@/lib/getErrorMessage";
-import {
-  loadCachedCards,
-  saveCachedCards,
-  useOfflineFallback,
-} from "@/lib/offline-cache";
 import { usePendingShareRedirect } from "@/lib/pending-share";
 import { AppTitle } from "../components/AppTitle";
 import { LoyaltyBrandLogo } from "../components/LoyaltyBrandLogo";
 import { OfflineNotice } from "../components/OfflineNotice";
 import { SearchBar } from "../components/SearchBar";
+import { useCards } from "../hooks/useCards";
 import { usePullToRefresh } from "../hooks/usePullToRefresh";
 import { useThemedRefreshControl } from "../hooks/useThemedRefreshControl";
 import { brandMark, icon, radius, spacing, typography } from "../theme/theme";
@@ -102,31 +97,14 @@ export const CardsScreen = () => {
   useTrackScreenView(Routes.CARDS, { title: "Cards List Screen" });
   usePendingShareRedirect();
   const [searchQuery, setSearchQuery] = useState("");
-  const { sort, setSort, hydrated: cardSortHydrated } = useCardSort();
+  const { sort, setSort } = useCardSort();
 
-  const query = useQuery({
-    ...getApiV1CardsOptions({
-      query: { sort },
-    }),
-    enabled: cardSortHydrated,
-    // While offline, keep retrying so the list refreshes once back online.
-    refetchInterval: (q) => (q.state.status === "error" ? 15_000 : false),
-    refetchIntervalInBackground: false,
-  });
+  const { query, cards: cachedOrFresh, isOffline } = useCards();
   const { error: queryError, isError, isPending, refetch } = query;
   // Invites to accept in the app, also when their email was not sent.
   const incomingInvites = useQuery(getApiV1SharesIncomingInvitesOptions());
   const hasIncomingInvites = (incomingInvites.data?.length ?? 0) > 0;
 
-  const { data: cachedOrFresh, isOffline } = useOfflineFallback(
-    query,
-    {
-      key: sort,
-      load: () => loadCachedCards(sort),
-      save: (value) => saveCachedCards(sort, value),
-    },
-    cardSortHydrated,
-  );
   const cards = cachedOrFresh ?? [];
 
   const error = isError && !cachedOrFresh ? getErrorMessage(queryError) : null;
@@ -340,15 +318,6 @@ export const CardsScreen = () => {
                         pathname: Routes.CARD_CODE,
                         params: {
                           id: item.id,
-                          cardNumber: item.cardNumber,
-                          view: item.view ?? "1D",
-                          title,
-                          brandName,
-                          label,
-                          createdAt: item.createdAt,
-                          logoUrl: item.brand?.logoUrl ?? "",
-                          backgroundColor: cardBackgroundColor,
-                          sharedBy: item.sharedBy ?? "",
                           [CARD_CODE_FROM_CARDS_PARAM]:
                             CARD_CODE_FROM_CARDS_VALUE,
                         },

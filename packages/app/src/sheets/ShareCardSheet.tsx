@@ -1,12 +1,13 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, Text, TextInput, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { useSheetPayload, useSheetRef } from "react-native-actions-sheet";
 
 import { Button } from "@/components/Button";
 import { Form } from "@/components/Form";
 import { FormGroup } from "@/components/FormGroup";
+import { TextField } from "@/components/TextField";
 import { I18nNamespace } from "@/i18n/i18n.constants";
 import { AnalyticsEvents, trackAppEvent } from "@/lib/analytics";
 import {
@@ -14,7 +15,7 @@ import {
   postApiV1SharesMutation,
 } from "@/lib/api-client";
 import { getErrorMessage } from "@/lib/getErrorMessage";
-import { radius, spacing, typography } from "@/theme/theme";
+import { spacing, typography } from "@/theme/theme";
 import { useTheme } from "@/theme/useTheme";
 
 import { ActionSheetFrame } from "./ActionSheetFrame";
@@ -106,12 +107,11 @@ export const ShareCardSheet = () => {
             {cardId ? t("shareCardIntro") : t("shareAccountIntro")}
           </Text>
           <FormGroup label={t("shareEmailLabel")}>
-            <TextInput
+            <TextField
               accessibilityLabel={t("shareEmailLabel")}
               value={email}
               onChangeText={setEmail}
               placeholder={t("shareEmailPlaceholder")}
-              placeholderTextColor={theme.textSecondary}
               keyboardType="email-address"
               autoCapitalize="none"
               autoComplete="email"
@@ -120,14 +120,6 @@ export const ShareCardSheet = () => {
               onSubmitEditing={() => {
                 void send();
               }}
-              style={[
-                styles.input,
-                {
-                  borderColor: theme.border,
-                  color: theme.textPrimary,
-                  backgroundColor: theme.surface,
-                },
-              ]}
             />
           </FormGroup>
         </Form>
@@ -137,13 +129,6 @@ export const ShareCardSheet = () => {
 };
 
 const styles = StyleSheet.create({
-  input: {
-    borderWidth: 1,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    ...typography.body,
-  },
   message: {
     ...typography.body,
   },

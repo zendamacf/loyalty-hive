@@ -23,9 +23,26 @@ import type {
   PostApiV1SharesResponse,
 } from "@/lib/api-client";
 
+/** Only the fields the app reads. */
+type MockResponse = { status: number; ok?: boolean };
+
 export type ApiMockResult<TData> =
-  | { data: TData; error?: undefined }
-  | { data?: undefined; error: { error: string } };
+  | { data: TData; error?: undefined; response?: MockResponse }
+  | {
+      data?: undefined;
+      error: { error: string } | TypeError;
+      response?: MockResponse;
+    };
+
+/** What the client returns, or throws with `throwOnError`, when the request gets no response (for example offline). */
+export function networkErrorResult(
+  options?: SdkOptions,
+): Promise<ApiMockResult<never>> {
+  return resolveApiMock<never>(
+    { data: undefined, error: new TypeError("Network request failed") },
+    options,
+  );
+}
 
 type SdkOptions = { throwOnError?: boolean };
 
@@ -344,6 +361,26 @@ const sdkMocks = {
   deleteApiV1SharesInvitesById: deleteApiV1SharesInvitesByIdMock,
   deleteApiV1SharesById: deleteApiV1SharesByIdMock,
 };
+
+type AnyMock = ReturnType<typeof mock>;
+
+const defaultImplementations = new Map(
+  (Object.values(sdkMocks) as AnyMock[]).map((sdkMock) => [
+    sdkMock,
+    sdkMock.getMockImplementation(),
+  ]),
+);
+
+/**
+ * Puts back every SDK mock's default response. Call it in `afterEach` when a
+ * test changes one: all test files share these mocks, and Bun's `mockRestore`
+ * does not undo `mockImplementation`.
+ */
+export function resetApiMocks(): void {
+  for (const [sdkMock, implementation] of defaultImplementations) {
+    if (implementation) sdkMock.mockImplementation(implementation);
+  }
+}
 
 mock.module("@/lib/api-client/gen/sdk.gen", () => ({
   ...sdkMocks,

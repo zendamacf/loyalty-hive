@@ -13,7 +13,6 @@ import { CARD_SORT_STORAGE_KEY } from "@/lib/card-sort";
 import { saveCachedCards } from "@/lib/offline-cache";
 import { savePendingShareToken } from "@/lib/pending-share";
 import { THEME_STORAGE_KEY } from "@/theme/theme.constants";
-import { lightTheme } from "@/theme/themes";
 import { defaultCardsResponse, testCards } from "../../test/fixtures/cards";
 import {
   getApiV1CardsMock,
@@ -141,7 +140,7 @@ describe("[Integration] CardsScreen", () => {
     expect(expoRouterMocks.push).toHaveBeenCalledWith(Routes.SELECT_BRAND);
   });
 
-  it("uses theme card fallback background for brand-less cards", async () => {
+  it("opens a brand-less card by its label", async () => {
     getApiV1CardsMock.mockImplementation(() =>
       Promise.resolve({
         data: [
@@ -173,15 +172,6 @@ describe("[Integration] CardsScreen", () => {
       pathname: Routes.CARD_CODE,
       params: {
         id: "00000000-0000-4000-8000-0000000000c1",
-        cardNumber: "333",
-        view: "1D",
-        title: "Gym membership",
-        brandName: "",
-        label: "Gym membership",
-        createdAt: "2020-01-01T00:00:00.000Z",
-        logoUrl: "",
-        backgroundColor: lightTheme.cardFallback,
-        sharedBy: "",
         [CARD_CODE_FROM_CARDS_PARAM]: CARD_CODE_FROM_CARDS_VALUE,
       },
     });
@@ -207,21 +197,12 @@ describe("[Integration] CardsScreen", () => {
       pathname: Routes.CARD_CODE,
       params: {
         id: "00000000-0000-4000-8000-000000000001",
-        cardNumber: "111",
-        view: "1D",
-        title: "ASOS",
-        brandName: "ASOS",
-        label: "",
-        createdAt: "2020-01-01T00:00:00.000Z",
-        logoUrl: "https://logo.clearbit.com/asos.com",
-        backgroundColor: "#FFFFFF",
-        sharedBy: "",
         [CARD_CODE_FROM_CARDS_PARAM]: CARD_CODE_FROM_CARDS_VALUE,
       },
     });
   });
 
-  it("labels a shared card and passes the owner to the card screen", async () => {
+  it("labels a shared card and opens it", async () => {
     getApiV1CardsMock.mockImplementation(() =>
       Promise.resolve({
         data: [
@@ -242,7 +223,7 @@ describe("[Integration] CardsScreen", () => {
     expect(expoRouterMocks.push).toHaveBeenCalledWith(
       expect.objectContaining({
         pathname: Routes.CARD_CODE,
-        params: expect.objectContaining({ sharedBy: "owner@example.com" }),
+        params: expect.objectContaining({ id: testCards[0].id }),
       }),
     );
   });
@@ -257,38 +238,6 @@ describe("[Integration] CardsScreen", () => {
         pathname: Routes.ACCEPT_SHARE,
         params: { token: "share-token" },
       });
-    });
-  });
-
-  it("passes 2D view when brand uses QR codes", async () => {
-    getApiV1CardsMock.mockImplementation(() =>
-      Promise.resolve({
-        data: [{ ...testCards[0], view: "2D" }],
-        error: undefined,
-      }),
-    );
-
-    const { getByLabelText } = await renderWithProviders(<CardsScreen />);
-
-    await waitFor(() => expect(getByLabelText("ASOS")).toBeTruthy());
-
-    await press(getByLabelText("ASOS"));
-
-    expect(expoRouterMocks.push).toHaveBeenCalledWith({
-      pathname: Routes.CARD_CODE,
-      params: {
-        id: "00000000-0000-4000-8000-000000000001",
-        cardNumber: "111",
-        view: "2D",
-        title: "ASOS",
-        brandName: "ASOS",
-        label: "",
-        createdAt: "2020-01-01T00:00:00.000Z",
-        logoUrl: "https://logo.clearbit.com/asos.com",
-        backgroundColor: "#FFFFFF",
-        sharedBy: "",
-        [CARD_CODE_FROM_CARDS_PARAM]: CARD_CODE_FROM_CARDS_VALUE,
-      },
     });
   });
 

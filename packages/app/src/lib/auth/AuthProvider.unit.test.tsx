@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, mock } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 import type { ReactNode } from "react";
@@ -11,10 +11,18 @@ import {
   setAnalyticsIdentityMode,
 } from "@/lib/analytics/analytics-state";
 import { getBearerToken, setBearerToken } from "@/lib/api-client/setup";
+import {
+  handleUnauthorized,
+  setUnauthorizedHandler,
+} from "@/lib/api-client/unauthorized";
 import { loadCachedCards, saveCachedCards } from "@/lib/offline-cache";
 import { queryClient } from "@/lib/query-client";
 import { testCards } from "../../../test/fixtures/cards";
-import { getApiV1AuthMeMock } from "../../../test/mocks/api-client";
+import {
+  getApiV1AuthMeMock,
+  networkErrorResult,
+  resetApiMocks,
+} from "../../../test/mocks/api-client";
 import { getExpoRouterMocks } from "../../../test/mocks/expo-router";
 import {
   clearSecureStoreMock,
@@ -28,21 +36,8 @@ import {
   identifyUserMock,
   isInitializedMock,
 } from "../../../test/mocks/expo-umami";
-
-import {
-  clearUnauthorizedHandlerMock,
-  getUnauthorizedHandler,
-  installUnauthorizedInterceptorMock,
-  setUnauthorizedHandlerMock,
-} from "../../../test/mocks/unauthorized";
+import { AuthProvider, useAuth } from "./AuthProvider";
 import { AUTH_TOKEN_STORAGE_KEY } from "./auth.constants";
-
-mock.module("@/lib/api-client/unauthorized", () => ({
-  installUnauthorizedInterceptor: installUnauthorizedInterceptorMock,
-  setUnauthorizedHandler: setUnauthorizedHandlerMock,
-}));
-
-const { AuthProvider, useAuth } = await import("./AuthProvider");
 
 const expoRouterMocks = getExpoRouterMocks();
 
@@ -54,8 +49,7 @@ describe("[Unit] AuthProvider", () => {
   beforeEach(() => {
     clearSecureStoreMock();
     setBearerToken(undefined);
-    clearUnauthorizedHandlerMock();
-    setUnauthorizedHandlerMock.mockClear();
+    setUnauthorizedHandler(undefined);
     expoRouterMocks.replace.mockClear();
     queryClient.clear();
     getApiV1AuthMeMock.mockClear();
@@ -73,6 +67,10 @@ describe("[Unit] AuthProvider", () => {
         error: undefined,
       }),
     );
+  });
+
+  afterEach(() => {
+    resetApiMocks();
   });
 
   it("throws when useAuth is used outside AuthProvider", async () => {
@@ -175,6 +173,48 @@ describe("[Unit] AuthProvider", () => {
     expect(await loadCachedCards("alphabetical")).toBeNull();
   });
 
+  it("keeps the user when the API is unreachable", async () => {
+    setSecureStoreItem(AUTH_TOKEN_STORAGE_KEY, "stored-jwt");
+    const { result } = await renderHook(() => useAuth(), { wrapper });
+    await waitFor(() => expect(result.current.user).not.toBeNull());
+
+    getApiV1AuthMeMock.mockImplementation(networkErrorResult);
+    await act(async () => {
+      await result.current.refreshUser();
+    });
+
+    expect(result.current.user?.email).toBe("test@example.com");
+    expect(result.current.userUnreachable).toBe(true);
+  });
+
+  it("marks the user unreachable when the session is restored offline", async () => {
+    setSecureStoreItem(AUTH_TOKEN_STORAGE_KEY, "stored-jwt");
+    getApiV1AuthMeMock.mockImplementation(networkErrorResult);
+
+    const { result } = await renderHook(() => useAuth(), { wrapper });
+
+    await waitFor(() => expect(result.current.userUnreachable).toBe(true));
+    expect(result.current.isAuthenticated).toBe(true);
+    expect(result.current.user).toBeNull();
+  });
+
+  it("signOut removes the token even when an earlier step fails", async () => {
+    setSecureStoreItem(AUTH_TOKEN_STORAGE_KEY, "stored-jwt");
+    const { result } = await renderHook(() => useAuth(), { wrapper });
+    await waitFor(() => expect(result.current.isAuthenticated).toBe(true));
+
+    secureStoreDeleteMock.mockImplementationOnce(async () => {
+      throw new Error("keychain unavailable");
+    });
+    await act(async () => {
+      await result.current.signOut();
+    });
+
+    expect(result.current.isAuthenticated).toBe(false);
+    expect(getBearerToken()).toBeUndefined();
+    expect(secureStoreDeleteMock).toHaveBeenCalledWith(AUTH_TOKEN_STORAGE_KEY);
+  });
+
   it("registers an unauthorized handler that signs out and returns to login", async () => {
     setSecureStoreItem(AUTH_TOKEN_STORAGE_KEY, "stored-jwt");
 
@@ -182,13 +222,8 @@ describe("[Unit] AuthProvider", () => {
 
     await waitFor(() => expect(result.current.isAuthenticated).toBe(true));
 
-    const unauthorizedHandler = getUnauthorizedHandler();
-    if (!unauthorizedHandler) {
-      throw new Error("expected unauthorized handler to be registered");
-    }
-
     await act(async () => {
-      await unauthorizedHandler();
+      await handleUnauthorized();
     });
 
     expect(result.current.isAuthenticated).toBe(false);
@@ -197,12 +232,19 @@ describe("[Unit] AuthProvider", () => {
   });
 
   it("clears the unauthorized handler on unmount", async () => {
-    const { unmount } = await renderHook(() => useAuth(), { wrapper });
+    const { result, unmount } = await renderHook(() => useAuth(), { wrapper });
+    await waitFor(() => expect(result.current.isReady).toBe(true));
 
-    await waitFor(() => expect(setUnauthorizedHandlerMock).toHaveBeenCalled());
+    // Registered while mounted.
+    await act(async () => {
+      await handleUnauthorized();
+    });
+    expect(expoRouterMocks.replace).toHaveBeenCalledWith(Routes.LOGIN);
+    expoRouterMocks.replace.mockClear();
 
     await unmount();
+    await handleUnauthorized();
 
-    expect(setUnauthorizedHandlerMock).toHaveBeenLastCalledWith(undefined);
+    expect(expoRouterMocks.replace).not.toHaveBeenCalled();
   });
 });

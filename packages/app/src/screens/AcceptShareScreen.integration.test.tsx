@@ -6,6 +6,7 @@ import { AUTH_TOKEN_STORAGE_KEY } from "@/lib/auth/auth.constants";
 import { PENDING_SHARE_TOKEN_KEY } from "@/lib/pending-share/pending-share";
 import {
   getApiV1AuthMeMock,
+  networkErrorResult,
   postApiV1SharesAcceptMock,
   postApiV1SharesPreviewMock,
 } from "../../test/mocks/api-client";
@@ -141,9 +142,7 @@ describe("[Integration] AcceptShareScreen", () => {
   });
 
   it("shows the offline message when there is no network", async () => {
-    postApiV1SharesPreviewMock.mockImplementation(() =>
-      Promise.reject(new TypeError("Network request failed")),
-    );
+    postApiV1SharesPreviewMock.mockImplementation(networkErrorResult);
     const { findByText } = await renderWithProviders(<AcceptShareScreen />);
 
     expect(
