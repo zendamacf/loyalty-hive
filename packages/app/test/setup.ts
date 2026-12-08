@@ -6,7 +6,10 @@ Object.assign(globalThis, { __DEV__: true });
 import "./mocks/api-client";
 import "./mocks/assets";
 import "./mocks/card-code-svg";
-import { expoBrightnessMocks } from "./mocks/expo-brightness";
+import {
+  expoBrightnessMocks,
+  resetBrightnessMocks,
+} from "./mocks/expo-brightness";
 import "./mocks/expo-constants";
 import "./mocks/expo-localization";
 import "./mocks/expo-secure-store";
@@ -21,9 +24,12 @@ import "./mocks/react-native-gesture-reanimated";
 import "./mocks/react-native-legal";
 import "./mocks/sentry";
 
-// Test files share the mocked AppState. One that leaves the app in the
-// background must not change how the next file's screens behave.
-afterEach(resetAppState);
+// Test files share these mocks. One that leaves the app in the background,
+// or changes the brightness level, must not change the next file's tests.
+afterEach(() => {
+  resetAppState();
+  resetBrightnessMocks();
+});
 
 const asyncStorage = new Map<string, string>();
 
