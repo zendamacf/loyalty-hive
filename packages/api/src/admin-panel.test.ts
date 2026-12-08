@@ -40,6 +40,7 @@ describe("admin panel static files", () => {
     expect(response.headers.get("content-security-policy")).toContain(
       "frame-ancestors 'none'",
     );
+    expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
     expect(await response.text()).toBe(INDEX_HTML);
   });
 
@@ -50,6 +51,7 @@ describe("admin panel static files", () => {
     expect(response.headers.get("cache-control")).toBe(
       "public, max-age=31536000, immutable",
     );
+    expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
   });
 
   it("returns 404 for a missing asset, not index.html", async () => {

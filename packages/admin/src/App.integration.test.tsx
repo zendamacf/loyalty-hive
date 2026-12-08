@@ -1,33 +1,15 @@
-import { afterEach, describe, expect, it } from "bun:test";
-import {
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  within,
-} from "@testing-library/react";
+import { describe, expect, it } from "bun:test";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 
-import {
-  errorResponse,
-  jsonResponse,
-  mockFetch,
-  restoreFetch,
-} from "../test/fetch-mock";
+import { errorResponse, jsonResponse, mockFetch } from "../test/fetch-mock";
 import {
   ADMIN,
   adminStats,
   adminUser,
   brandRequest,
-  brandRequestList,
-  userList,
+  page,
 } from "../test/fixtures";
 import { App } from "./App";
-
-afterEach(() => {
-  cleanup();
-  restoreFetch();
-  window.history.replaceState(null, "", "/admin/");
-});
 
 /** A small fake of the admin API with a session flag. */
 function mockAdminApi(initiallyLoggedIn: boolean) {
@@ -46,11 +28,11 @@ function mockAdminApi(initiallyLoggedIn: boolean) {
         return loggedIn ? jsonResponse(adminStats()) : errorResponse(401);
       case "GET /api/v1/admin/users":
         return loggedIn
-          ? jsonResponse(userList([adminUser()]))
+          ? jsonResponse(page([adminUser()]))
           : errorResponse(401);
       case "GET /api/v1/admin/brand-requests":
         return loggedIn
-          ? jsonResponse(brandRequestList([brandRequest()]))
+          ? jsonResponse(page([brandRequest()]))
           : errorResponse(401);
       default:
         return errorResponse(404);
@@ -177,5 +159,27 @@ describe("[Integration] App", () => {
     );
     expect(screen.getByRole("button", { name: "Log out" })).toBeDefined();
     expect(screen.queryByRole("button", { name: "Log in" })).toBeNull();
+  });
+
+  it("offers a retry when the session cannot be checked", async () => {
+    let up = false;
+    mockFetch((url) => {
+      if (!up) return errorResponse(500);
+      return url.pathname.endsWith("/auth/me")
+        ? jsonResponse(ADMIN)
+        : jsonResponse(adminStats());
+    });
+    render(<App />);
+
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Could not reach the server.",
+    );
+    expect(screen.queryByRole("button", { name: "Log in" })).toBeNull();
+
+    up = true;
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(
+      await screen.findByRole("heading", { name: "Dashboard" }),
+    ).toBeDefined();
   });
 });

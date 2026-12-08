@@ -1,19 +1,9 @@
-import { afterEach, describe, expect, it, mock } from "bun:test";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, mock } from "bun:test";
+import { fireEvent, render, screen } from "@testing-library/react";
 
-import {
-  errorResponse,
-  jsonResponse,
-  mockFetch,
-  restoreFetch,
-} from "../test/fetch-mock";
+import { errorResponse, jsonResponse, mockFetch } from "../test/fetch-mock";
 import { ADMIN } from "../test/fixtures";
 import { LoginPage } from "./LoginPage";
-
-afterEach(() => {
-  cleanup();
-  restoreFetch();
-});
 
 function fillAndSubmit() {
   fireEvent.change(screen.getByLabelText("Email"), {

@@ -1,6 +1,6 @@
-import { afterEach, describe, expect, it } from "bun:test";
+import { describe, expect, it } from "bun:test";
 
-import { jsonResponse, mockFetch, restoreFetch } from "../test/fetch-mock";
+import { jsonResponse, mockFetch } from "../test/fetch-mock";
 import { ADMIN } from "../test/fixtures";
 import {
   ApiError,
@@ -9,19 +9,18 @@ import {
   listUsers,
   login,
   logout,
+  setUnauthorizedHandler,
 } from "./api";
 
-afterEach(restoreFetch);
-
 describe("[Unit] admin api client", () => {
-  it("gets the current admin with same-origin credentials", async () => {
+  it("gets the current admin", async () => {
     const fetch = mockFetch(() => jsonResponse(ADMIN));
 
     expect(await getMe()).toEqual(ADMIN);
 
     const [input, init] = fetch.mock.calls[0] ?? [];
     expect(String(input)).toBe("/api/v1/admin/auth/me");
-    expect(init?.credentials).toBe("same-origin");
+    expect(init?.headers).toMatchObject({ Accept: "application/json" });
   });
 
   it("posts the login body as JSON", async () => {
@@ -51,12 +50,14 @@ describe("[Unit] admin api client", () => {
       jsonResponse({ items: [], total: 0, limit: 10, offset: 20 }),
     );
 
-    await listBrandRequests({ status: "approved", limit: 10, offset: 20 });
+    await listBrandRequests({ limit: 10, offset: 20, status: "approved" });
     await listBrandRequests({ limit: 50, offset: 0 });
+    await listBrandRequests({ limit: 50, offset: 0, status: "" });
 
     const urls = fetch.mock.calls.map(([input]) => String(input));
     expect(urls).toEqual([
       "/api/v1/admin/brand-requests?limit=10&offset=20&status=approved",
+      "/api/v1/admin/brand-requests?limit=50&offset=0",
       "/api/v1/admin/brand-requests?limit=50&offset=0",
     ]);
   });
@@ -67,13 +68,13 @@ describe("[Unit] admin api client", () => {
     );
 
     await listUsers({
-      search: "a+b@example.com",
-      status: "pending_deletion",
-      verified: false,
       limit: 50,
       offset: 0,
+      search: "a+b@example.com",
+      status: "pending_deletion",
+      verified: "false",
     });
-    await listUsers({ verified: true, limit: 50, offset: 50 });
+    await listUsers({ limit: 50, offset: 50, search: "", verified: "true" });
     await listUsers({ limit: 50, offset: 0 });
 
     const urls = fetch.mock.calls.map(([input]) => String(input));
@@ -106,5 +107,21 @@ describe("[Unit] admin api client", () => {
 
     const error = await getMe().catch((e: unknown) => e);
     expect((error as ApiError).message).toBe("Request failed (400)");
+  });
+
+  it("calls the unauthorized handler on 401 and still throws", async () => {
+    mockFetch(() => jsonResponse({ error: "Unauthorized" }, 401));
+    let calls = 0;
+    const remove = setUnauthorizedHandler(() => {
+      calls += 1;
+    });
+
+    const error = await getMe().catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ApiError);
+    expect(calls).toBe(1);
+
+    remove();
+    await getMe().catch(() => {});
+    expect(calls).toBe(1);
   });
 });

@@ -1,6 +1,5 @@
-import { afterEach, describe, expect, it, mock } from "bun:test";
+import { describe, expect, it } from "bun:test";
 import {
-  cleanup,
   fireEvent,
   render,
   screen,
@@ -8,27 +7,16 @@ import {
   within,
 } from "@testing-library/react";
 
-import { jsonResponse, mockFetch, restoreFetch } from "../test/fetch-mock";
-import { adminShare, shareList } from "../test/fixtures";
+import { jsonResponse, mockFetch, requestedQueries } from "../test/fetch-mock";
+import { adminShare, page } from "../test/fixtures";
 import { SharesPage } from "./SharesPage";
-import { PAGE_SIZE } from "./usePagedList";
-
-afterEach(() => {
-  cleanup();
-  restoreFetch();
-});
-
-function requestedQueries(fetch: ReturnType<typeof mockFetch>) {
-  return fetch.mock.calls.map(([input]) =>
-    Object.fromEntries(new URL(String(input), "http://localhost").searchParams),
-  );
-}
+import { PAGE_SIZE } from "./useLoad";
 
 describe("[Component] SharesPage", () => {
   it("shows each share with its type, and no card details", async () => {
     mockFetch(() =>
       jsonResponse(
-        shareList([
+        page([
           adminShare(),
           adminShare({
             id: "share-2",
@@ -38,7 +26,7 @@ describe("[Component] SharesPage", () => {
         ]),
       ),
     );
-    render(<SharesPage onUnauthorized={mock()} />);
+    render(<SharesPage />);
 
     const row = (await screen.findByText("family@example.com")).closest("tr");
     if (!row) throw new Error("Row not found");
@@ -53,7 +41,7 @@ describe("[Component] SharesPage", () => {
   it("shows a pending invite without the recipient", async () => {
     mockFetch(() =>
       jsonResponse(
-        shareList([
+        page([
           adminShare({
             id: "invite-1",
             status: "pending",
@@ -62,7 +50,7 @@ describe("[Component] SharesPage", () => {
         ]),
       ),
     );
-    render(<SharesPage onUnauthorized={mock()} />);
+    render(<SharesPage />);
 
     const row = (await screen.findByText("—")).closest("tr");
     if (!row) throw new Error("Row not found");
@@ -71,8 +59,8 @@ describe("[Component] SharesPage", () => {
   });
 
   it("filters by type and status", async () => {
-    const fetch = mockFetch(() => jsonResponse(shareList([adminShare()])));
-    render(<SharesPage onUnauthorized={mock()} />);
+    const fetch = mockFetch(() => jsonResponse(page([adminShare()])));
+    render(<SharesPage />);
     await screen.findByText("friend@example.com");
 
     fireEvent.change(screen.getByLabelText("Type"), {
@@ -101,8 +89,8 @@ describe("[Component] SharesPage", () => {
   });
 
   it("shows an empty message", async () => {
-    mockFetch(() => jsonResponse(shareList([])));
-    render(<SharesPage onUnauthorized={mock()} />);
+    mockFetch(() => jsonResponse(page([])));
+    render(<SharesPage />);
 
     expect(await screen.findByText("No shares.")).toBeDefined();
   });

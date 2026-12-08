@@ -27,3 +27,10 @@ export function jsonResponse(body: unknown, status = 200) {
 export function errorResponse(status: number, error = "Error") {
   return jsonResponse({ error }, status);
 }
+
+/** The query of each request, as an object. */
+export function requestedQueries(fetch: ReturnType<typeof mockFetch>) {
+  return fetch.mock.calls.map(([input]) =>
+    Object.fromEntries(new URL(String(input), "http://localhost").searchParams),
+  );
+}

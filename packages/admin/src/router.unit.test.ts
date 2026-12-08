@@ -1,12 +1,7 @@
-import { afterEach, describe, expect, it } from "bun:test";
-import { act, cleanup, renderHook } from "@testing-library/react";
+import { describe, expect, it } from "bun:test";
+import { act, renderHook } from "@testing-library/react";
 
 import { pathForRoute, routeFromPath, useRoute } from "./router";
-
-afterEach(() => {
-  cleanup();
-  window.history.replaceState(null, "", "/admin/");
-});
 
 describe("[Unit] router", () => {
   it("maps paths to routes", () => {

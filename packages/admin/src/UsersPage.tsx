@@ -1,17 +1,18 @@
 import { useEffect, useState } from "react";
 
 import { type AdminUser, listUsers, type UserStatus } from "./api";
-import { Pager } from "./Pager";
-import { usePagedList } from "./usePagedList";
+import { formatDateTime } from "./format";
+import { DateTime, FilterSelect, ListPage, StatusBadge } from "./ListPage";
+import { usePagedList } from "./useLoad";
 
 /** Wait time after the last key press before the search runs. */
 export const SEARCH_DEBOUNCE_MS = 300;
 
-const STATUS_OPTIONS: { value: UserStatus | ""; label: string }[] = [
+const STATUS_OPTIONS = [
   { value: "", label: "All" },
   { value: "active", label: "Active" },
   { value: "pending_deletion", label: "Pending deletion" },
-];
+] as const;
 
 const VERIFIED_OPTIONS = [
   { value: "", label: "All" },
@@ -19,41 +20,34 @@ const VERIFIED_OPTIONS = [
   { value: "false", label: "Unverified" },
 ] as const;
 
-type VerifiedFilter = (typeof VERIFIED_OPTIONS)[number]["value"];
-
-function formatDate(iso: string) {
-  return new Date(iso).toLocaleString();
-}
-
-function UserRow({ user }: { user: AdminUser }) {
+function UserCells({ user }: { user: AdminUser }) {
   return (
-    <tr>
+    <>
       <td>{user.email}</td>
       <td>
-        <time dateTime={user.createdAt}>{formatDate(user.createdAt)}</time>
+        <DateTime iso={user.createdAt} />
       </td>
       <td>{user.emailVerifiedAt ? "Yes" : "No"}</td>
       <td>
         {user.deletedAt ? (
-          <span
-            className="status status-pending_deletion"
-            title={`Deleted at ${formatDate(user.deletedAt)}`}
-          >
-            pending deletion
-          </span>
+          <StatusBadge
+            status="pending_deletion"
+            label="pending deletion"
+            title={`Deleted at ${formatDateTime(user.deletedAt)}`}
+          />
         ) : (
-          <span className="status status-active">active</span>
+          <StatusBadge status="active" />
         )}
       </td>
-    </tr>
+    </>
   );
 }
 
-export function UsersPage({ onUnauthorized }: { onUnauthorized: () => void }) {
+export function UsersPage() {
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<UserStatus | "">("");
-  const [verified, setVerified] = useState<VerifiedFilter>("");
+  const [verified, setVerified] = useState<"true" | "false" | "">("");
 
   useEffect(() => {
     const timer = setTimeout(
@@ -63,25 +57,14 @@ export function UsersPage({ onUnauthorized }: { onUnauthorized: () => void }) {
     return () => clearTimeout(timer);
   }, [searchInput]);
 
-  const { data, error, loading, offset, previousPage, nextPage } =
-    usePagedList<AdminUser>({
-      load: (page) =>
-        listUsers({
-          search: search || undefined,
-          status: status || undefined,
-          verified: verified === "" ? undefined : verified === "true",
-          ...page,
-        }),
-      filterKey: JSON.stringify([search, status, verified]),
-      onUnauthorized,
-      errorMessage: "Could not load users.",
-    });
+  const list = usePagedList(listUsers, { search, status, verified });
 
   return (
-    <section>
-      <div className="toolbar">
-        <h2>Users</h2>
-        <div className="filters">
+    <ListPage
+      title="Users"
+      noun="users"
+      filters={
+        <>
           <label>
             Search email
             <input
@@ -90,75 +73,23 @@ export function UsersPage({ onUnauthorized }: { onUnauthorized: () => void }) {
               onChange={(event) => setSearchInput(event.target.value)}
             />
           </label>
-          <label>
-            Status
-            <select
-              value={status}
-              onChange={(event) =>
-                setStatus(event.target.value as UserStatus | "")
-              }
-            >
-              {STATUS_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Email
-            <select
-              value={verified}
-              onChange={(event) =>
-                setVerified(event.target.value as VerifiedFilter)
-              }
-            >
-              {VERIFIED_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-      </div>
-
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
-
-      {data && data.items.length === 0 && !loading && (
-        <p className="empty">No users.</p>
-      )}
-
-      {data && data.items.length > 0 && (
-        <table aria-busy={loading}>
-          <thead>
-            <tr>
-              <th scope="col">Email</th>
-              <th scope="col">Signed up</th>
-              <th scope="col">Verified</th>
-              <th scope="col">Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.items.map((user) => (
-              <UserRow key={user.id} user={user} />
-            ))}
-          </tbody>
-        </table>
-      )}
-
-      <Pager
-        offset={offset}
-        total={data?.total ?? 0}
-        loading={loading}
-        loaded={data !== null}
-        onPrevious={previousPage}
-        onNext={nextPage}
-      />
-    </section>
+          <FilterSelect
+            label="Status"
+            value={status}
+            options={STATUS_OPTIONS}
+            onChange={setStatus}
+          />
+          <FilterSelect
+            label="Verified"
+            value={verified}
+            options={VERIFIED_OPTIONS}
+            onChange={setVerified}
+          />
+        </>
+      }
+      columns={["Email", "Signed up", "Verified", "Status"]}
+      list={list}
+      cells={(user) => <UserCells user={user} />}
+    />
   );
 }

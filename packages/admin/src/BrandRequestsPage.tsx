@@ -1,19 +1,15 @@
 import { useState } from "react";
 
-import {
-  type AdminBrandRequest,
-  type BrandRequestStatus,
-  listBrandRequests,
-} from "./api";
-import { Pager } from "./Pager";
-import { usePagedList } from "./usePagedList";
+import { type BrandRequestStatus, listBrandRequests } from "./api";
+import { DateTime, FilterSelect, ListPage, StatusBadge } from "./ListPage";
+import { usePagedList } from "./useLoad";
 
-const STATUS_OPTIONS: { value: BrandRequestStatus | ""; label: string }[] = [
+const STATUS_OPTIONS = [
   { value: "", label: "All" },
   { value: "pending", label: "Pending" },
   { value: "approved", label: "Approved" },
   { value: "rejected", label: "Rejected" },
-];
+] as const;
 
 /** Shows a link only for http(s) URLs. Other values are user input, so show them as text. */
 function RequestUrl({ url }: { url: string }) {
@@ -32,105 +28,40 @@ function RequestUrl({ url }: { url: string }) {
   );
 }
 
-function RequestRow({ request }: { request: AdminBrandRequest }) {
-  return (
-    <tr>
-      <td>
-        <time dateTime={request.createdAt}>
-          {new Date(request.createdAt).toLocaleString()}
-        </time>
-      </td>
-      <td>{request.requestedName}</td>
-      <td className="url">
-        <RequestUrl url={request.url} />
-      </td>
-      <td>{request.notes ?? ""}</td>
-      <td>
-        <span className={`status status-${request.status}`}>
-          {request.status}
-        </span>
-      </td>
-      <td>{request.user.email}</td>
-    </tr>
-  );
-}
-
-export function BrandRequestsPage({
-  onUnauthorized,
-}: {
-  onUnauthorized: () => void;
-}) {
+export function BrandRequestsPage() {
   const [status, setStatus] = useState<BrandRequestStatus | "">("pending");
-  const { data, error, loading, offset, previousPage, nextPage } =
-    usePagedList<AdminBrandRequest>({
-      load: (page) =>
-        listBrandRequests({ status: status || undefined, ...page }),
-      filterKey: status,
-      onUnauthorized,
-      errorMessage: "Could not load brand requests.",
-    });
+  const list = usePagedList(listBrandRequests, { status });
 
   return (
-    <section>
-      <div className="toolbar">
-        <h2>Brand requests</h2>
-        <div className="filters">
-          <label>
-            Status
-            <select
-              value={status}
-              onChange={(event) =>
-                setStatus(event.target.value as BrandRequestStatus | "")
-              }
-            >
-              {STATUS_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-      </div>
-
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
+    <ListPage
+      title="Brand requests"
+      noun="brand requests"
+      filters={
+        <FilterSelect
+          label="Status"
+          value={status}
+          options={STATUS_OPTIONS}
+          onChange={setStatus}
+        />
+      }
+      columns={["Requested", "Name", "URL", "Notes", "Status", "Requested by"]}
+      list={list}
+      cells={(request) => (
+        <>
+          <td>
+            <DateTime iso={request.createdAt} />
+          </td>
+          <td>{request.requestedName}</td>
+          <td className="url">
+            <RequestUrl url={request.url} />
+          </td>
+          <td>{request.notes ?? ""}</td>
+          <td>
+            <StatusBadge status={request.status} />
+          </td>
+          <td>{request.user.email}</td>
+        </>
       )}
-
-      {data && data.items.length === 0 && !loading && (
-        <p className="empty">No brand requests.</p>
-      )}
-
-      {data && data.items.length > 0 && (
-        <table aria-busy={loading}>
-          <thead>
-            <tr>
-              <th scope="col">Requested</th>
-              <th scope="col">Name</th>
-              <th scope="col">URL</th>
-              <th scope="col">Notes</th>
-              <th scope="col">Status</th>
-              <th scope="col">Requested by</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.items.map((request) => (
-              <RequestRow key={request.id} request={request} />
-            ))}
-          </tbody>
-        </table>
-      )}
-
-      <Pager
-        offset={offset}
-        total={data?.total ?? 0}
-        loading={loading}
-        loaded={data !== null}
-        onPrevious={previousPage}
-        onNext={nextPage}
-      />
-    </section>
+    />
   );
 }

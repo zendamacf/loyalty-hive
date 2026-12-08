@@ -1,6 +1,5 @@
-import { afterEach, describe, expect, it, mock } from "bun:test";
+import { describe, expect, it } from "bun:test";
 import {
-  cleanup,
   fireEvent,
   render,
   screen,
@@ -12,22 +11,11 @@ import {
   errorResponse,
   jsonResponse,
   mockFetch,
-  restoreFetch,
+  requestedQueries,
 } from "../test/fetch-mock";
-import { adminUser, userList } from "../test/fixtures";
+import { adminUser, page } from "../test/fixtures";
 import { SEARCH_DEBOUNCE_MS, UsersPage } from "./UsersPage";
-import { PAGE_SIZE } from "./usePagedList";
-
-afterEach(() => {
-  cleanup();
-  restoreFetch();
-});
-
-function requestedQueries(fetch: ReturnType<typeof mockFetch>) {
-  return fetch.mock.calls.map(([input]) =>
-    Object.fromEntries(new URL(String(input), "http://localhost").searchParams),
-  );
-}
+import { PAGE_SIZE } from "./useLoad";
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -35,7 +23,7 @@ describe("[Component] UsersPage", () => {
   it("loads all users and shows each row", async () => {
     const fetch = mockFetch(() =>
       jsonResponse(
-        userList([
+        page([
           adminUser(),
           adminUser({
             id: "user-2",
@@ -46,7 +34,7 @@ describe("[Component] UsersPage", () => {
         ]),
       ),
     );
-    render(<UsersPage onUnauthorized={mock()} />);
+    render(<UsersPage />);
 
     const active = (await screen.findByText("user@example.com")).closest("tr");
     const deleted = screen.getByText("gone@example.com").closest("tr");
@@ -65,8 +53,8 @@ describe("[Component] UsersPage", () => {
   });
 
   it("searches after the user stops typing", async () => {
-    const fetch = mockFetch(() => jsonResponse(userList([adminUser()])));
-    render(<UsersPage onUnauthorized={mock()} />);
+    const fetch = mockFetch(() => jsonResponse(page([adminUser()])));
+    render(<UsersPage />);
     await screen.findByText("user@example.com");
 
     const input = screen.getByLabelText("Search email");
@@ -88,13 +76,13 @@ describe("[Component] UsersPage", () => {
   it("sends the status and verified filters, and goes back to page 1", async () => {
     const fetch = mockFetch((url) =>
       jsonResponse(
-        userList([adminUser()], {
+        page([adminUser()], {
           total: 120,
           offset: Number(url.searchParams.get("offset")),
         }),
       ),
     );
-    render(<UsersPage onUnauthorized={mock()} />);
+    render(<UsersPage />);
     await screen.findByText("1–50 of 120");
 
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
@@ -104,11 +92,11 @@ describe("[Component] UsersPage", () => {
       target: { value: "pending_deletion" },
     });
     await screen.findByText("1–50 of 120");
-    fireEvent.change(screen.getByLabelText("Email"), {
+    fireEvent.change(screen.getByLabelText("Verified"), {
       target: { value: "false" },
     });
     await waitFor(() => expect(fetch).toHaveBeenCalledTimes(4));
-    fireEvent.change(screen.getByLabelText("Email"), {
+    fireEvent.change(screen.getByLabelText("Verified"), {
       target: { value: "true" },
     });
     await waitFor(() => expect(fetch).toHaveBeenCalledTimes(5));
@@ -133,21 +121,33 @@ describe("[Component] UsersPage", () => {
   });
 
   it("shows an empty state", async () => {
-    mockFetch(() => jsonResponse(userList([])));
-    render(<UsersPage onUnauthorized={mock()} />);
+    mockFetch(() => jsonResponse(page([])));
+    render(<UsersPage />);
     expect(await screen.findByText("No users.")).toBeDefined();
   });
 
-  it("calls onUnauthorized on 401", async () => {
-    mockFetch(() => errorResponse(401));
-    const onUnauthorized = mock();
-    render(<UsersPage onUnauthorized={onUnauthorized} />);
-    await waitFor(() => expect(onUnauthorized).toHaveBeenCalled());
+  it("clears the rows when a reload fails", async () => {
+    mockFetch((url) =>
+      url.searchParams.has("status")
+        ? errorResponse(500)
+        : jsonResponse(page([adminUser()])),
+    );
+    render(<UsersPage />);
+    await screen.findByText("user@example.com");
+
+    fireEvent.change(screen.getByLabelText("Status"), {
+      target: { value: "active" },
+    });
+
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Could not load users.",
+    );
+    expect(screen.queryByText("user@example.com")).toBeNull();
   });
 
   it("shows an error when the list cannot load", async () => {
     mockFetch(() => errorResponse(500));
-    render(<UsersPage onUnauthorized={mock()} />);
+    render(<UsersPage />);
     expect((await screen.findByRole("alert")).textContent).toBe(
       "Could not load users.",
     );
