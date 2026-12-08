@@ -1,5 +1,3 @@
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
-
 import { hash as bcryptHash } from "bcryptjs";
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "../db/client.js";
@@ -7,51 +5,41 @@ import { users } from "../db/schema.js";
 import { buildEmailLink } from "./app-links.js";
 import { BCRYPT_COST, PASSWORD_RESET_TTL_MINUTES } from "./constants.js";
 import { sendTemplatedEmail } from "./mail/send-templated-email.js";
+import { generateToken, hashToken } from "./tokens.js";
 
 /**
  * Password reset security properties:
- * - Token: 32 random bytes (256 bits), base64url. Only the SHA-256 hash is stored.
- *   The token is random, not a user password. A fast hash is correct here: a
- *   slow hash (bcrypt) only protects low-entropy input, and the lookup needs
- *   a deterministic hash.
+ * - Token: see `tokens.ts`.
  * - Expiry: PASSWORD_RESET_TTL_MINUTES.
  * - Single use: the hash is cleared when the password changes. A new request
  *   replaces an earlier token.
- * - Comparison: hashes are compared with timingSafeEqual.
  * - Sessions: success sets `password_changed_at`, so earlier JWTs are rejected.
  */
 
-export function generateResetToken(): string {
-  return randomBytes(32).toString("base64url");
-}
-
-export function hashResetToken(token: string): string {
-  return createHash("sha256").update(token).digest("hex");
-}
-
-export function buildPasswordResetLink(token: string): string {
-  return buildEmailLink("reset-password", token);
-}
-
-/** Stores a new reset token for the user, then sends the email. */
+/**
+ * Stores a new reset token for the user, then sends the email in the
+ * background, so the response time does not show which emails exist.
+ */
 export async function issueAndSendPasswordResetEmail(
   userId: string,
   email: string,
 ): Promise<void> {
-  const token = generateResetToken();
+  const token = generateToken();
   await db
     .update(users)
     .set({
-      passwordResetTokenHash: hashResetToken(token),
+      passwordResetTokenHash: hashToken(token),
       passwordResetExpiresAt: new Date(
         Date.now() + PASSWORD_RESET_TTL_MINUTES * 60 * 1000,
       ),
     })
     .where(eq(users.id, userId));
 
-  await sendTemplatedEmail("resetPassword", email, {
-    resetUrl: buildPasswordResetLink(token),
+  void sendTemplatedEmail("resetPassword", email, {
+    resetUrl: buildEmailLink("reset-password", token),
     expiresInMinutes: PASSWORD_RESET_TTL_MINUTES,
+  }).catch((error) => {
+    console.error("[auth] Failed to send password reset email", error);
   });
 }
 
@@ -59,33 +47,16 @@ export async function resetPasswordWithToken(
   token: string,
   newPassword: string,
 ): Promise<{ ok: true; userId: string } | { ok: false }> {
-  const tokenHash = hashResetToken(token);
+  const tokenHash = hashToken(token);
 
   const [user] = await db
-    .select({
-      id: users.id,
-      storedHash: users.passwordResetTokenHash,
-      expiresAt: users.passwordResetExpiresAt,
-    })
+    .select({ id: users.id, expiresAt: users.passwordResetExpiresAt })
     .from(users)
     .where(
       and(eq(users.passwordResetTokenHash, tokenHash), isNull(users.deletedAt)),
     );
 
-  if (!user?.storedHash || !user.expiresAt) {
-    return { ok: false };
-  }
-
-  const storedBuf = Buffer.from(user.storedHash, "hex");
-  const providedBuf = Buffer.from(tokenHash, "hex");
-  if (
-    storedBuf.length !== providedBuf.length ||
-    !timingSafeEqual(storedBuf, providedBuf)
-  ) {
-    return { ok: false };
-  }
-
-  if (user.expiresAt.getTime() < Date.now()) {
+  if (!user?.expiresAt || user.expiresAt.getTime() < Date.now()) {
     return { ok: false };
   }
 

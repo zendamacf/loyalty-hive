@@ -6,9 +6,10 @@ import {
   createApiRouterApp,
   signTestAdminToken,
 } from "../../../test/create-app";
+import { API_MAX_BODY_BYTES } from "../../api.router";
 import { db } from "../../db/client";
 import { adminUsers } from "../../db/schema";
-import { ADMIN_MAX_BODY_BYTES, ADMIN_PUBLIC_PATHS } from "./admin.router";
+import { ADMIN_PUBLIC_PATHS } from "./admin.router";
 
 const app = createApiRouterApp();
 const ADMIN_ID = "ad000000-0000-4000-8000-000000000401";
@@ -112,7 +113,7 @@ describe("admin router responses", () => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         email: "big@example.com",
-        password: "a".repeat(ADMIN_MAX_BODY_BYTES),
+        password: "a".repeat(API_MAX_BODY_BYTES),
       }),
     });
     expect(response.status).toBe(413);

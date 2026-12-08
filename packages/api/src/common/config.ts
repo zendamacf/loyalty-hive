@@ -34,6 +34,7 @@ export const config: Config = {
     ttlSeconds: parseJwtAccessTtlSeconds(
       process.env.ADMIN_JWT_TTL,
       DEFAULT_ADMIN_JWT_TTL,
+      "ADMIN_JWT_TTL",
     ),
   },
   db: {

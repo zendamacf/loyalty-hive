@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { randomUUID } from "node:crypto";
 
 import { apiKeyHeaders, createApiRouterApp } from "../../test/create-app";
-import { resetRateLimitStoreForTests } from "../common/rate-limit-store";
+import { rateLimitStore } from "../common/rate-limit-store";
 
 const TEST_EMAIL = "auth.test@example.com";
 const VALID_SIGNUP_PASSWORD = "ValidPass1234";
@@ -15,7 +15,7 @@ describe("[Integration] auth route rate limits", () => {
   };
 
   beforeEach(() => {
-    resetRateLimitStoreForTests();
+    rateLimitStore.reset();
     process.env.RATE_LIMIT_AUTH_LOGIN_IP_MAX = "10000";
     process.env.RATE_LIMIT_AUTH_LOGIN_EMAIL_MAX = "10000";
     process.env.RATE_LIMIT_AUTH_SIGNUP_IP_MAX = "10000";
@@ -25,7 +25,7 @@ describe("[Integration] auth route rate limits", () => {
     process.env.RATE_LIMIT_AUTH_LOGIN_IP_MAX = envBackup.loginIpMax;
     process.env.RATE_LIMIT_AUTH_LOGIN_EMAIL_MAX = envBackup.loginEmailMax;
     process.env.RATE_LIMIT_AUTH_SIGNUP_IP_MAX = envBackup.signupIpMax;
-    resetRateLimitStoreForTests();
+    rateLimitStore.reset();
   });
 
   it("returns 429 when login attempts exceed the per-IP limit", async () => {

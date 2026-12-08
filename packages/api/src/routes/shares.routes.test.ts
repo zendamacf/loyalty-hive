@@ -7,7 +7,6 @@ import {
   signTestToken,
 } from "../../test/create-app";
 import { upsertVerifiedTestUsers } from "../../test/upsert-test-users";
-import { hashShareToken } from "../common/card-sharing";
 import { SHARE_LIMITS } from "../common/constants";
 import {
   INVALID_SHARE_LINK_MESSAGE,
@@ -16,6 +15,7 @@ import {
   SHARE_LINK_EXPIRED_MESSAGE,
 } from "../common/error";
 import * as mail from "../common/mail/send-templated-email";
+import { hashToken } from "../common/tokens";
 import { db } from "../db/client";
 import {
   cardShares,
@@ -75,7 +75,7 @@ async function seedInvite(
       scope: "card",
       cardId: CARD_A,
       recipientEmail: RECIPIENT_EMAIL,
-      tokenHash: hashShareToken(crypto.randomUUID()),
+      tokenHash: hashToken(crypto.randomUUID()),
       expiresAt: new Date(Date.now() + DAY_MS),
       ...values,
     })
@@ -336,7 +336,7 @@ describe("share lists and cancel", () => {
   });
 
   it("cancels a pending invite, so its link stops working", async () => {
-    const row = await seedInvite({ tokenHash: hashShareToken(TOKEN) });
+    const row = await seedInvite({ tokenHash: hashToken(TOKEN) });
 
     const response = await request(
       "DELETE",
@@ -377,7 +377,7 @@ describe("preview and accept", () => {
     await seedInvite({
       scope: "account",
       cardId: null,
-      tokenHash: hashShareToken(TOKEN),
+      tokenHash: hashToken(TOKEN),
     });
 
     const response = await request("POST", "/shares/preview", recipientToken, {
@@ -392,9 +392,9 @@ describe("preview and accept", () => {
   });
 
   it("returns clear errors for wrong, other-account and expired links", async () => {
-    await seedInvite({ tokenHash: hashShareToken(TOKEN) });
+    await seedInvite({ tokenHash: hashToken(TOKEN) });
     await seedInvite({
-      tokenHash: hashShareToken("expired"),
+      tokenHash: hashToken("expired"),
       expiresAt: new Date(Date.now() - 1000),
     });
 
@@ -416,7 +416,7 @@ describe("preview and accept", () => {
   });
 
   it("accepts a card invite one time and shows the card read-only", async () => {
-    await seedInvite({ tokenHash: hashShareToken(TOKEN) });
+    await seedInvite({ tokenHash: hashToken(TOKEN) });
 
     const accept = await request("POST", "/shares/accept", recipientToken, {
       token: TOKEN,
@@ -444,7 +444,7 @@ describe("preview and accept", () => {
   });
 
   it("does not accept an invite for a deleted card", async () => {
-    await seedInvite({ tokenHash: hashShareToken(TOKEN) });
+    await seedInvite({ tokenHash: hashToken(TOKEN) });
     await db
       .update(cards)
       .set({ deletedAt: new Date() })
@@ -528,7 +528,7 @@ describe("invites in the app", () => {
   });
 
   it("declines an invite, so the owner no longer sees it as pending", async () => {
-    const row = await seedInvite({ tokenHash: hashShareToken(TOKEN) });
+    const row = await seedInvite({ tokenHash: hashToken(TOKEN) });
 
     const decline = await request(
       "POST",

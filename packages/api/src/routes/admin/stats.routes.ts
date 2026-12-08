@@ -14,6 +14,7 @@ import {
 } from "drizzle-orm";
 import { Hono } from "hono";
 
+import { DAY_MS } from "../../common/constants.js";
 import { db } from "../../db/client.js";
 import {
   brands,
@@ -28,8 +29,6 @@ import type { AdminEnv } from "../../middleware/admin-auth.middleware.js";
 /** Number of weeks in `weekly`, the current week included. */
 export const ADMIN_STATS_WEEKS = 8;
 export const ADMIN_STATS_TOP_BRANDS = 5;
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** `count(*) filter (where …)` as a number. */
 function countWhere(condition: SQL | undefined): SQL<number> {

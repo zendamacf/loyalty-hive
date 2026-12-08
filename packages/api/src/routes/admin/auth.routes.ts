@@ -1,4 +1,3 @@
-import { compare as bcryptCompare, hash as bcryptHash } from "bcryptjs";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
@@ -11,9 +10,10 @@ import {
   setAdminSessionCookie,
   signAdminToken,
 } from "../../common/admin-session.js";
-import { BCRYPT_COST } from "../../common/constants.js";
 import { Unauthorized } from "../../common/error.js";
+import { verifyPassword } from "../../common/password-hash.js";
 import { loginPasswordSchema } from "../../common/password-policy.js";
+import { emailSchema } from "../../common/validation.js";
 import { db } from "../../db/client.js";
 import { adminUsers, lower } from "../../db/schema.js";
 import type { AdminEnv } from "../../middleware/admin-auth.middleware.js";
@@ -23,18 +23,11 @@ import {
 } from "../../middleware/rate-limit.middleware.js";
 
 const loginBodySchema = z.object({
-  email: z.string().trim().toLowerCase().pipe(z.email()),
+  email: emailSchema,
   password: loginPasswordSchema.max(1024, "Password is too long"),
 });
 
 const INVALID_CREDENTIALS_MESSAGE = "Invalid email or password";
-
-/** Compared against when no admin has the email, so the response time does not show which emails exist. */
-let dummyPasswordHash: Promise<string> | undefined;
-function getDummyPasswordHash(): Promise<string> {
-  dummyPasswordHash ??= bcryptHash("dummy-password-for-timing", BCRYPT_COST);
-  return dummyPasswordHash;
-}
 
 const app = new Hono<AdminEnv>()
   .post(
@@ -60,12 +53,7 @@ const app = new Hono<AdminEnv>()
         .from(adminUsers)
         .where(eq(lower(adminUsers.email), email));
 
-      const passwordHash =
-        admin?.passwordHash ?? (await getDummyPasswordHash());
-      const valid = await bcryptCompare(password, passwordHash).catch(
-        () => false,
-      );
-
+      const valid = await verifyPassword(password, admin?.passwordHash);
       if (!admin || !valid || admin.disabledAt) {
         throw Unauthorized(INVALID_CREDENTIALS_MESSAGE);
       }

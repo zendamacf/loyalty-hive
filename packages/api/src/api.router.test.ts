@@ -5,6 +5,7 @@ import {
   signTestToken,
 } from "../test/create-app";
 import { upsertVerifiedTestUsers } from "../test/upsert-test-users";
+import { API_MAX_BODY_BYTES } from "./api.router";
 
 const USER_ID = "12345678-1234-4234-8234-123456789abc";
 
@@ -71,5 +72,21 @@ describe("api router", () => {
         expect.objectContaining({ path: ["brandId"] }),
       ]),
     );
+  });
+
+  it("rejects a body larger than the limit with 413", async () => {
+    const response = await app.request("/api/v1/auth/login", {
+      method: "POST",
+      headers: apiKeyHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify({
+        email: "big@example.com",
+        password: "a".repeat(API_MAX_BODY_BYTES),
+      }),
+    });
+
+    expect(response.status).toBe(413);
+    expect(await response.json()).toEqual({
+      error: "Request body is too large",
+    });
   });
 });

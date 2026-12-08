@@ -13,68 +13,75 @@ import { users } from "../db/schema.js";
 
 export type AuthEnv = {
   Variables: {
-    userId: string | null;
+    userId: string;
+    emailVerified: boolean;
   };
 };
 
+export const USER_UNAUTHORIZED_MESSAGE =
+  "You must be logged in to access this resource";
+
+/** Returns the user id and issue time, or null when the token is not valid. */
+async function verifyAccessToken(
+  token: string,
+): Promise<{ userId: string; issuedAt: number } | null> {
+  try {
+    const payload = await verify(token, config.jwt.accessSecret, "HS256");
+    // hono/jwt checks exp and iat only when they are present. Require them,
+    // so that no token is valid forever.
+    if (
+      typeof payload.sub !== "string" ||
+      typeof payload.exp !== "number" ||
+      typeof payload.iat !== "number"
+    ) {
+      return null;
+    }
+    return { userId: payload.sub, issuedAt: payload.iat };
+  } catch {
+    return null;
+  }
+}
+
+/** Sets `userId` and `emailVerified`. */
 export const requireUserAuth: MiddlewareHandler<AuthEnv> = async (c, next) => {
   const authHeader = c.req.header("Authorization") ?? "";
   const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : null;
-
-  let userId: string | undefined;
-  let issuedAt = 0;
-  if (token) {
-    try {
-      const payload = await verify(token, config.jwt.accessSecret, "HS256");
-      userId = payload.sub as string | undefined;
-      issuedAt = typeof payload.iat === "number" ? payload.iat : 0;
-    } catch {}
-  }
-
-  if (!userId)
-    throw Unauthorized("You must be logged in to access this resource");
+  const session = token ? await verifyAccessToken(token) : null;
+  if (!session) throw Unauthorized(USER_UNAUTHORIZED_MESSAGE);
 
   // Reject tokens for deleted accounts and tokens issued before the last password change.
   const [user] = await db
     .select({
       passwordChangedAt: users.passwordChangedAt,
       deletedAt: users.deletedAt,
+      emailVerifiedAt: users.emailVerifiedAt,
     })
     .from(users)
-    .where(eq(users.id, userId));
+    .where(eq(users.id, session.userId));
   // No row: the account was removed. A deleted row: it awaits the final purge.
   if (!user || user.deletedAt) {
-    throw Unauthorized("You must be logged in to access this resource");
+    throw Unauthorized(USER_UNAUTHORIZED_MESSAGE);
   }
   if (
     user.passwordChangedAt &&
-    issuedAt < Math.floor(user.passwordChangedAt.getTime() / 1000)
+    session.issuedAt < Math.floor(user.passwordChangedAt.getTime() / 1000)
   ) {
-    throw Unauthorized("You must be logged in to access this resource");
+    throw Unauthorized(USER_UNAUTHORIZED_MESSAGE);
   }
 
-  c.set("userId", userId);
+  c.set("userId", session.userId);
+  c.set("emailVerified", user.emailVerifiedAt !== null);
   addBreadcrumb({ category: "auth", message: "User authenticated" });
   return next();
 };
 
+/** Run after `requireUserAuth`. */
 export const requireEmailVerified: MiddlewareHandler<AuthEnv> = async (
   c,
   next,
 ) => {
-  const userId = c.get("userId");
-  if (!userId) {
-    throw Unauthorized("You must be logged in to access this resource");
-  }
-
-  const [user] = await db
-    .select({ emailVerifiedAt: users.emailVerifiedAt })
-    .from(users)
-    .where(eq(users.id, userId));
-
-  if (!user?.emailVerifiedAt) {
+  if (!c.get("emailVerified")) {
     throw Forbidden(EMAIL_NOT_VERIFIED_MESSAGE);
   }
-
   return next();
 };

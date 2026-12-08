@@ -1,16 +1,23 @@
-import { beforeEach, describe, expect, it } from "bun:test";
-
 import {
-  InMemoryRateLimitStore,
-  rateLimitStore,
-  resetRateLimitStoreForTests,
-} from "./rate-limit-store";
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  setSystemTime,
+} from "bun:test";
+
+import { InMemoryRateLimitStore } from "./rate-limit-store";
 
 describe("[Unit] InMemoryRateLimitStore", () => {
   let store: InMemoryRateLimitStore;
 
   beforeEach(() => {
     store = new InMemoryRateLimitStore();
+  });
+
+  afterEach(() => {
+    setSystemTime();
   });
 
   it("allows requests up to the max within a window", () => {
@@ -31,9 +38,16 @@ describe("[Unit] InMemoryRateLimitStore", () => {
     expect(store.consume("key", 1, 60_000).allowed).toBe(true);
   });
 
-  it("resetRateLimitStoreForTests clears the shared store", () => {
-    rateLimitStore.consume("shared-key", 1, 60_000);
-    resetRateLimitStoreForTests();
-    expect(rateLimitStore.consume("shared-key", 1, 60_000).allowed).toBe(true);
+  it("removes expired buckets", () => {
+    const start = Date.now();
+    setSystemTime(start);
+    store.consume("short", 1, 1_000);
+    store.consume("long", 1, 10 * 60_000);
+    expect(store.size).toBe(2);
+
+    setSystemTime(start + 2 * 60_000);
+    store.consume("other", 1, 1_000);
+    expect(store.size).toBe(2);
+    expect(store.consume("long", 1, 10 * 60_000).allowed).toBe(false);
   });
 });

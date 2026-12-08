@@ -1,8 +1,5 @@
 import type { Context } from "hono";
-import {
-  type ClientRequestMetadata,
-  parseClientRequestMetadata,
-} from "./client-headers.js";
+import { parseClientRequestMetadata } from "./client-headers.js";
 
 export interface SentryScope {
   setTag(key: string, value: string): void;
@@ -10,24 +7,12 @@ export interface SentryScope {
   setUser(user: { id?: string } | null): void;
 }
 
-export function readClientRequestMetadata(c: Context): ClientRequestMetadata {
-  return parseClientRequestMetadata({
-    "x-client-id": c.req.header("x-client-id"),
-    "x-app-version": c.req.header("x-app-version"),
-    "x-app-build": c.req.header("x-app-build"),
-    "x-app-platform": c.req.header("x-app-platform"),
-    "x-request-id": c.req.header("x-request-id"),
-    "x-os-version": c.req.header("x-os-version"),
-    "user-agent": c.req.header("user-agent"),
-  });
-}
-
 export function enrichSentryScope(
   sentry: SentryScope,
   c: Context,
   userId?: string | null,
 ): void {
-  const client = readClientRequestMetadata(c);
+  const client = parseClientRequestMetadata(c.req.header());
 
   if (client.clientId) {
     sentry.setTag("client.id", client.clientId);

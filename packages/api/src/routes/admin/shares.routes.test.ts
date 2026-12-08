@@ -8,6 +8,7 @@ import {
   signTestAdminToken,
   signTestToken,
 } from "../../../test/create-app";
+import { ADMIN_PAGE_MAX_LIMIT } from "../../common/validation";
 import { db } from "../../db/client";
 import {
   adminUsers,
@@ -16,7 +17,6 @@ import {
   shareInvites,
   users,
 } from "../../db/schema";
-import { ADMIN_SHARES_MAX_LIMIT } from "./shares.routes";
 
 const app = createApiRouterApp();
 
@@ -205,8 +205,6 @@ describe("GET /api/v1/admin/shares", () => {
   it("returns 400 for an invalid query", async () => {
     expect((await list("?scope=other")).status).toBe(400);
     expect((await list("?status=cancelled")).status).toBe(400);
-    expect((await list(`?limit=${ADMIN_SHARES_MAX_LIMIT + 1}`)).status).toBe(
-      400,
-    );
+    expect((await list(`?limit=${ADMIN_PAGE_MAX_LIMIT + 1}`)).status).toBe(400);
   });
 });

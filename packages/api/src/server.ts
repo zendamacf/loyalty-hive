@@ -6,6 +6,10 @@ import { installUnhandledRejectionHandler } from "./common/sentry";
 
 installUnhandledRejectionHandler();
 
+if (!config.jwt.accessSecret) {
+  throw new Error("JWT_ACCESS_SECRET is required");
+}
+
 Bun.serve({
   hostname: config.server.hostname,
   port: config.server.port,

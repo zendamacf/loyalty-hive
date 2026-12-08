@@ -161,6 +161,22 @@ describe("brand-requests routes", () => {
     expect(response.status).toBe(400);
   });
 
+  it("rejects URLs that are not http or https", async () => {
+    const response = await app.request("/api/v1/brand-requests", {
+      method: "POST",
+      headers: {
+        ...authBearerHeaders(authToken),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        requestedName: "Script URL Brand",
+        url: "javascript:alert(1)",
+      }),
+    });
+
+    expect(response.status).toBe(400);
+  });
+
   it("scopes pending requests to the authenticated user", async () => {
     await db
       .delete(brandRequests)

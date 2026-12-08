@@ -535,7 +535,7 @@ export type PostApiV1CardsData = {
 
 export type PostApiV1CardsErrors = {
     /**
-     * Referenced userId, brandId, or brandRequestId does not exist
+     * Referenced brandId or brandRequestId does not exist
      */
     400: {
         error: string;
@@ -547,7 +547,7 @@ export type PostApiV1CardsErrors = {
         error: string;
     };
     /**
-     * Card for user already exists
+     * Brand request is already linked to a card
      */
     409: {
         error: string;

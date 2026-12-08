@@ -1,5 +1,3 @@
-import { createHash, randomBytes } from "node:crypto";
-
 import {
   and,
   desc,
@@ -22,8 +20,9 @@ import {
   users,
 } from "../db/schema.js";
 import { buildEmailLink } from "./app-links.js";
-import { SHARE_INVITE_TTL_DAYS, SHARE_LIMITS } from "./constants.js";
+import { DAY_MS, SHARE_INVITE_TTL_DAYS, SHARE_LIMITS } from "./constants.js";
 import { sendTemplatedEmail } from "./mail/send-templated-email.js";
+import { generateToken, hashToken } from "./tokens.js";
 
 /**
  * Card sharing:
@@ -35,24 +34,18 @@ import { sendTemplatedEmail } from "./mail/send-templated-email.js";
  *   The email is sent in the background, so the response time does not show it.
  * - The recipient also sees pending invites in the app, so an invite works
  *   when its email was not sent (a limit, or a send error) or was lost.
- * - Token: 32 random bytes, base64url. Only the SHA-256 hash is stored. The
- *   token expires after SHARE_INVITE_TTL_DAYS and works one time.
+ * - Token: see `tokens.ts`. It expires after SHARE_INVITE_TTL_DAYS and works
+ *   one time.
  * - Limits (SHARE_LIMITS) count invite rows, also cancelled ones. When the
  *   owner invites again after a cancel, the earlier invite becomes pending
  *   again and no new email is sent.
  */
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 export type ShareScope = (typeof shareScopes)[number];
 
 export type ShareTarget =
   | { scope: "account" }
   | { scope: "card"; cardId: string };
-
-export function hashShareToken(token: string): string {
-  return createHash("sha256").update(token).digest("hex");
-}
 
 /** Rows of the same owner and target (one card, or the account). */
 function sameTarget(
@@ -204,7 +197,7 @@ export async function createShareInvite(
     recipientAccounts > 0 &&
     emailsToRecipient < SHARE_LIMITS.maxEmailsPerRecipientPerDay;
 
-  const token = randomBytes(32).toString("base64url");
+  const token = generateToken();
   const [created] = await db
     .insert(shareInvites)
     .values({
@@ -212,7 +205,7 @@ export async function createShareInvite(
       scope: target.scope,
       cardId: target.scope === "card" ? target.cardId : null,
       recipientEmail: email,
-      tokenHash: hashShareToken(token),
+      tokenHash: hashToken(token),
       expiresAt: new Date(now.getTime() + SHARE_INVITE_TTL_DAYS * DAY_MS),
       emailedAt: sendEmail ? now : null,
     })
@@ -278,7 +271,7 @@ export async function findShareInviteForRecipient(
     .leftJoin(cards, eq(cards.id, shareInvites.cardId))
     .where(
       "token" in ref
-        ? eq(shareInvites.tokenHash, hashShareToken(ref.token))
+        ? eq(shareInvites.tokenHash, hashToken(ref.token))
         : eq(shareInvites.id, ref.id),
     );
   if (!row) return { ok: false, reason: "invalid" };

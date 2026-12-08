@@ -23,15 +23,15 @@ import {
   noContentResponse,
   validationErrorResponse,
 } from "../common/openapi-responses.js";
+import { emailSchema, idParamSchema } from "../common/validation.js";
 import { db } from "../db/client.js";
 import { cardShares, shareInvites, shareScopes, users } from "../db/schema.js";
 import {
+  type AuthEnv,
   requireEmailVerified,
   requireUserAuth,
 } from "../middleware/auth.middleware.js";
 import { shareCreateIpRateLimit } from "../middleware/rate-limit.middleware.js";
-
-const emailSchema = z.string().trim().toLowerCase().pipe(z.email());
 
 const createShareBodySchema = z.discriminatedUnion("scope", [
   z.object({ scope: z.literal("card"), cardId: z.uuid(), email: emailSchema }),
@@ -39,8 +39,6 @@ const createShareBodySchema = z.discriminatedUnion("scope", [
 ]);
 
 const tokenBodySchema = z.object({ token: z.string().min(1) });
-
-const idParamSchema = z.object({ id: z.uuid() });
 
 /** `email` is the other account: the recipient for outgoing shares, the owner for incoming shares. */
 export const shareSchema = z.object({
@@ -86,11 +84,7 @@ const inviteLookupResponses = {
   410: errorResponse("The invite was used, has expired, or was cancelled"),
 };
 
-interface ContextVariables {
-  userId: string;
-}
-
-const app = new Hono<{ Variables: ContextVariables }>()
+const app = new Hono<AuthEnv>()
   .use(requireUserAuth)
   .use(requireEmailVerified)
   .post(
@@ -139,7 +133,14 @@ const app = new Hono<{ Variables: ContextVariables }>()
     async (c) => {
       const userId = c.get("userId");
       const invites = await db
-        .select()
+        .select({
+          id: shareInvites.id,
+          scope: shareInvites.scope,
+          cardId: shareInvites.cardId,
+          email: shareInvites.recipientEmail,
+          createdAt: shareInvites.createdAt,
+          expiresAt: shareInvites.expiresAt,
+        })
         .from(shareInvites)
         .where(
           and(
@@ -153,10 +154,7 @@ const app = new Hono<{ Variables: ContextVariables }>()
 
       return c.json({
         invites: invites.map((invite) => ({
-          id: invite.id,
-          scope: invite.scope,
-          cardId: invite.cardId,
-          email: invite.recipientEmail,
+          ...invite,
           createdAt: invite.createdAt.toISOString(),
           expiresAt: invite.expiresAt.toISOString(),
         })),

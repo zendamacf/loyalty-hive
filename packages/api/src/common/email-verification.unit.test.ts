@@ -7,7 +7,6 @@ import { users } from "../db/schema.js";
 import { BCRYPT_COST } from "./constants.js";
 import {
   assignVerificationTokenToUser,
-  hashVerificationToken,
   userNeedsVerificationEmail,
   verifyEmailWithToken,
 } from "./email-verification.js";
@@ -36,17 +35,32 @@ describe("[Unit] email verification", () => {
       .where(eq(users.id, created.id));
 
     expect(row.emailVerifiedAt).not.toBeNull();
-    expect(row.tokenHash).toBeNull();
+    expect(row.tokenHash).not.toBeNull();
+  });
+
+  it("returns ok when the same token is used again", async () => {
+    const [created] = await db
+      .insert(users)
+      .values({
+        email: `verify.twice.${randomUUID()}@example.com`,
+        passwordHash: "x",
+      })
+      .returning({ id: users.id });
+
+    const token = await assignVerificationTokenToUser(created.id);
+    expect(await verifyEmailWithToken(token)).toEqual({
+      ok: true,
+      userId: created.id,
+    });
+    expect(await verifyEmailWithToken(token)).toEqual({
+      ok: true,
+      userId: created.id,
+    });
   });
 
   it("rejects an invalid token", async () => {
     const result = await verifyEmailWithToken("not-a-real-token");
     expect(result).toEqual({ ok: false });
-  });
-
-  it("hashes tokens deterministically", () => {
-    expect(hashVerificationToken("abc")).toBe(hashVerificationToken("abc"));
-    expect(hashVerificationToken("abc")).not.toBe(hashVerificationToken("def"));
   });
 
   it("detects when a verification email should be sent", () => {

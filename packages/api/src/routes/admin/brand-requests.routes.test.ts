@@ -9,9 +9,9 @@ import {
   signTestToken,
 } from "../../../test/create-app";
 import { upsertVerifiedTestUsers } from "../../../test/upsert-test-users";
+import { ADMIN_PAGE_MAX_LIMIT } from "../../common/validation";
 import { db } from "../../db/client";
 import { adminUsers, brandRequests } from "../../db/schema";
-import { ADMIN_BRAND_REQUESTS_MAX_LIMIT } from "./brand-requests.routes";
 
 const app = createApiRouterApp();
 
@@ -194,7 +194,7 @@ describe("GET /api/v1/admin/brand-requests", () => {
     for (const query of [
       "?status=unknown",
       "?limit=0",
-      `?limit=${ADMIN_BRAND_REQUESTS_MAX_LIMIT + 1}`,
+      `?limit=${ADMIN_PAGE_MAX_LIMIT + 1}`,
       "?offset=-1",
       "?limit=abc",
     ]) {
