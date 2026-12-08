@@ -1,9 +1,8 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-
+import { ActivityIndicator } from "react-native";
+import { AuthLayout } from "@/components/AuthLayout";
 import { Routes } from "@/constants/routes.constants";
 import { I18nNamespace } from "@/i18n/i18n.constants";
 import {
@@ -15,10 +14,10 @@ import { postApiV1AuthVerifyEmail } from "@/lib/api-client";
 import { authApiHeaders } from "@/lib/api-client/auth-api-headers";
 import { useAuth } from "@/lib/auth";
 import { getErrorMessage } from "@/lib/getErrorMessage";
-import { AppTitle } from "../components/AppTitle";
 import { Button } from "../components/Button";
-import { spacing, typography } from "../theme/theme";
 import { useTheme } from "../theme/useTheme";
+
+const MISSING_TOKEN = Symbol("missing token");
 
 export const VerifyEmailScreen = () => {
   const { t } = useTranslation(I18nNamespace.Auth);
@@ -30,16 +29,24 @@ export const VerifyEmailScreen = () => {
   const [status, setStatus] = useState<"loading" | "success" | "error">(
     "loading",
   );
-  const [error, setError] = useState<string | null>(null);
+  /** Undefined shows the generic failure message. */
+  const [error, setError] = useState<unknown>();
 
+  // Read at the time of the response: the session may be restored while the request runs.
+  const isAuthenticatedRef = useRef(isAuthenticated);
+  isAuthenticatedRef.current = isAuthenticated;
+
+  // Runs once per token. It must not run again when the session or language loads.
   useEffect(() => {
+    let cancelled = false;
+
     const run = async () => {
       if (!token || typeof token !== "string") {
         void trackAppEvent(AnalyticsEvents.AUTH_EMAIL_VERIFY_FAILED, {
           reason: "missing_token",
         });
         setStatus("error");
-        setError(t("verifyEmailMissingToken"));
+        setError(MISSING_TOKEN);
         return;
       }
 
@@ -51,6 +58,7 @@ export const VerifyEmailScreen = () => {
         headers: authApiHeaders(),
         body: { token },
       });
+      if (cancelled) return;
 
       if (apiError || !data?.verified) {
         void trackAppEvent(AnalyticsEvents.AUTH_EMAIL_VERIFY_FAILED, {
@@ -60,11 +68,12 @@ export const VerifyEmailScreen = () => {
             : {}),
         });
         setStatus("error");
-        setError(getErrorMessage(apiError) ?? t("verifyEmailFailed"));
+        // A 400 is a bad or expired link: show the translated message, not the API text.
+        setError(response?.status === 400 ? undefined : apiError);
         return;
       }
 
-      if (isAuthenticated) {
+      if (isAuthenticatedRef.current) {
         await refreshUser();
       }
       void trackAppEvent(AnalyticsEvents.AUTH_EMAIL_VERIFY);
@@ -72,7 +81,17 @@ export const VerifyEmailScreen = () => {
     };
 
     void run();
-  }, [token, isAuthenticated, refreshUser, t]);
+    return () => {
+      cancelled = true;
+    };
+  }, [token, refreshUser]);
+
+  const errorMessage =
+    error === MISSING_TOKEN
+      ? t("verifyEmailMissingToken")
+      : error
+        ? getErrorMessage(error)
+        : t("verifyEmailFailed");
 
   const goNext = () => {
     if (isAuthenticated) {
@@ -83,59 +102,29 @@ export const VerifyEmailScreen = () => {
   };
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]}>
-      <View style={styles.container}>
-        <AppTitle />
-        {status === "loading" ? (
-          <>
-            <ActivityIndicator color={theme.primary} />
-            <Text style={[styles.body, { color: theme.textSecondary }]}>
-              {t("verifyEmailWorking")}
-            </Text>
-          </>
-        ) : null}
-        {status === "success" ? (
-          <>
-            <Text style={[styles.title, { color: theme.textPrimary }]}>
-              {t("verifyEmailSuccess")}
-            </Text>
-            <Button title={t("verifyEmailContinue")} onPress={goNext} />
-          </>
-        ) : null}
-        {status === "error" ? (
-          <>
-            <Text style={[styles.title, { color: theme.textPrimary }]}>
-              {t("verifyEmailFailedTitle")}
-            </Text>
-            {error ? (
-              <Text style={[styles.body, { color: theme.error }]}>{error}</Text>
-            ) : null}
-            <Button
-              title={t("verifyEmailBackToSignIn")}
-              onPress={() => router.replace(Routes.LOGIN)}
-            />
-          </>
-        ) : null}
-      </View>
-    </SafeAreaView>
+    <AuthLayout centered>
+      {status === "loading" ? (
+        <>
+          <ActivityIndicator color={theme.primary} />
+          <AuthLayout.Body>{t("verifyEmailWorking")}</AuthLayout.Body>
+        </>
+      ) : null}
+      {status === "success" ? (
+        <>
+          <AuthLayout.Title>{t("verifyEmailSuccess")}</AuthLayout.Title>
+          <Button title={t("verifyEmailContinue")} onPress={goNext} />
+        </>
+      ) : null}
+      {status === "error" ? (
+        <>
+          <AuthLayout.Title>{t("verifyEmailFailedTitle")}</AuthLayout.Title>
+          <AuthLayout.Body tone="error">{errorMessage}</AuthLayout.Body>
+          <Button
+            title={t("verifyEmailBackToSignIn")}
+            onPress={() => router.replace(Routes.LOGIN)}
+          />
+        </>
+      ) : null}
+    </AuthLayout>
   );
 };
-
-const styles = StyleSheet.create({
-  safe: { flex: 1 },
-  container: {
-    flex: 1,
-    padding: spacing.lg,
-    justifyContent: "center",
-    alignItems: "center",
-    gap: spacing.md,
-  },
-  title: {
-    ...typography.title,
-    textAlign: "center",
-  },
-  body: {
-    ...typography.body,
-    textAlign: "center",
-  },
-});

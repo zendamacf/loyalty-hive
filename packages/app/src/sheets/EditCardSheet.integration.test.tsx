@@ -3,11 +3,17 @@ import { act, waitFor } from "@testing-library/react-native";
 import { View } from "react-native";
 import { SheetManager } from "react-native-actions-sheet";
 
+import type { GetApiV1CardsResponse } from "@/lib/api-client";
+import { testCards } from "../../test/fixtures/cards";
 import {
   createCardMock,
   patchApiV1CardsByIdMock,
 } from "../../test/mocks/api-client";
-import { press, renderWithProviders } from "../../test/render";
+import {
+  press,
+  renderWithProviders,
+  renderWithSharedQueryClient,
+} from "../../test/render";
 import { SheetIds } from "./sheetIds";
 
 describe("[Integration] EditCardSheet", () => {
@@ -60,21 +66,28 @@ describe("[Integration] EditCardSheet", () => {
     });
   });
 
-  it("patches the card and closes with updated values when save is pressed", async () => {
+  it("patches the card and updates it in the card list", async () => {
     patchApiV1CardsByIdMock.mockImplementationOnce(async () => ({
-      data: createCardMock({ label: "Updated label", view: "2D" }),
+      data: createCardMock({
+        id: "00000000-0000-4000-8000-000000000001",
+        label: "Updated label",
+        view: "2D",
+      }),
       error: undefined,
     }));
 
-    const { getByText } = await renderWithProviders(
+    const { getByText, queryClient } = await renderWithSharedQueryClient(
       <View testID="sheet-host" />,
     );
+    // Bun 1.3.13 segfaults on load when this file imports a value from the
+    // client statically. Type-only imports are fine, so keep this one dynamic.
+    const { getApiV1CardsQueryKey } = await import("@/lib/api-client");
+    const listKey = getApiV1CardsQueryKey({ query: { sort: "alphabetical" } });
+    queryClient.setQueryData(listKey, testCards);
 
-    let saveResult: Promise<{ label: string; view: string } | undefined> =
-      Promise.resolve(undefined);
-
+    let closed: Promise<unknown> = Promise.resolve();
     await act(async () => {
-      saveResult = SheetManager.show(SheetIds.EDIT_CARD, {
+      closed = SheetManager.show(SheetIds.EDIT_CARD, {
         payload: {
           cardId: "00000000-0000-4000-8000-000000000001",
           label: "Work card",
@@ -97,10 +110,12 @@ describe("[Integration] EditCardSheet", () => {
         }),
       );
     });
+    await closed;
 
-    await expect(saveResult).resolves.toEqual({
-      label: "Updated label",
-      view: "2D",
-    });
+    const updated = queryClient
+      .getQueryData<GetApiV1CardsResponse>(listKey)
+      ?.find((card) => card.id === "00000000-0000-4000-8000-000000000001");
+    expect(updated?.label).toBe("Updated label");
+    expect(updated?.view).toBe("2D");
   });
 });

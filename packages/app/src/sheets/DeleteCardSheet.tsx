@@ -2,9 +2,9 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Alert, StyleSheet, Text, View } from "react-native";
 import { useSheetPayload, useSheetRef } from "react-native-actions-sheet";
-
+import { Button } from "@/components/Button";
 import { Routes } from "@/constants/routes.constants";
 import { I18nNamespace } from "@/i18n/i18n.constants";
 import { AnalyticsEvents, trackAppEvent } from "@/lib/analytics";
@@ -13,9 +13,8 @@ import {
   getApiV1CardsQueryKey,
 } from "@/lib/api-client";
 import { getErrorMessage } from "@/lib/getErrorMessage";
-import { radius, spacing, typography } from "@/theme/theme";
+import { spacing, typography } from "@/theme/theme";
 import { useTheme } from "@/theme/useTheme";
-
 import { ActionSheetFrame } from "./ActionSheetFrame";
 import { SheetIds } from "./sheetIds";
 
@@ -58,37 +57,20 @@ export const DeleteCardSheet = () => {
       closeAccessibilityLabel={t("closeDeleteCardSheetA11y")}
       footer={
         <View style={styles.footerButtons}>
-          <TouchableOpacity
+          <Button
             testID="confirm-delete-card"
-            accessibilityLabel={t("deleteCardConfirmYes")}
-            accessibilityRole="button"
-            accessibilityState={{ disabled: !cardId || isDeleting }}
+            variant="destructive"
             disabled={!cardId || isDeleting}
-            style={[
-              styles.deleteButton,
-              { backgroundColor: theme.error },
-              (!cardId || isDeleting) && styles.deleteButtonDisabled,
-            ]}
+            title={t("deleteCardConfirmYes")}
             onPress={() => {
               void confirmDelete();
             }}
-          >
-            <Text style={styles.deleteButtonText}>
-              {t("deleteCardConfirmYes")}
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            accessibilityLabel={t("deleteCardConfirmNo")}
-            accessibilityRole="button"
-            style={[styles.dismissButton, { borderColor: theme.border }]}
+          />
+          <Button
+            variant="secondary"
+            title={t("deleteCardConfirmNo")}
             onPress={dismiss}
-          >
-            <Text
-              style={[styles.dismissButtonText, { color: theme.textPrimary }]}
-            >
-              {t("deleteCardConfirmNo")}
-            </Text>
-          </TouchableOpacity>
+          />
         </View>
       }
     >
@@ -105,30 +87,5 @@ const styles = StyleSheet.create({
   },
   footerButtons: {
     gap: spacing.sm,
-  },
-  deleteButton: {
-    height: 48,
-    borderRadius: radius.md,
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: spacing.md,
-  },
-  deleteButtonDisabled: {
-    opacity: 0.5,
-  },
-  deleteButtonText: {
-    ...typography.bodySemibold,
-    color: "#FFFFFF",
-  },
-  dismissButton: {
-    height: 48,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: spacing.md,
-  },
-  dismissButtonText: {
-    ...typography.bodySemibold,
   },
 });

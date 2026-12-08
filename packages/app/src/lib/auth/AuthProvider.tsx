@@ -39,6 +39,8 @@ type AuthContextValue = {
   isReady: boolean;
   isAuthenticated: boolean;
   user: CurrentUser | null;
+  /** Signed in, but the user could not be loaded because the API was unreachable. */
+  userUnreachable: boolean;
   signIn: (token: string) => Promise<CurrentUser | null>;
   signOut: () => Promise<void>;
   refreshUser: () => Promise<CurrentUser | null>;
@@ -54,12 +56,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isReady, setIsReady] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [user, setUser] = useState<CurrentUser | null>(null);
+  const [userUnreachable, setUserUnreachable] = useState(false);
   const signOutRef = useRef<() => Promise<void>>(async () => {});
 
+  /** Keeps the last known user when the request fails, so going offline does not lose it. */
   const refreshUser = useCallback(async (): Promise<CurrentUser | null> => {
-    const nextUser = await fetchCurrentUser();
-    setUser(nextUser);
-    return nextUser;
+    const result = await fetchCurrentUser();
+    if (result.user) {
+      setUser(result.user);
+    }
+    setUserUnreachable(result.unreachable);
+    return result.user;
   }, []);
 
   useEffect(() => {
@@ -102,16 +109,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     Sentry.addBreadcrumb({ category: "auth", message: "Signed out" });
-    try {
-      // Cached cards go first so a failure below can never leave them behind.
-      await clearOfflineCache();
-    } catch (err) {
-      Sentry.captureException(err);
+    // Each step runs even if an earlier one fails, so the token is always removed.
+    // Cached cards go first so a failure below can never leave them behind.
+    for (const step of [
+      clearOfflineCache,
+      clearAnalyticsUserId,
+      clearAuthToken,
+    ]) {
+      try {
+        await step();
+      } catch (err) {
+        Sentry.captureException(err);
+      }
     }
     signOutAnalytics();
-    await clearAnalyticsUserId();
     setUser(null);
-    await clearAuthToken();
+    setUserUnreachable(false);
     setClientAuth(undefined);
     setIsAuthenticated(false);
     queryClient.clear();
@@ -151,11 +164,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isReady,
       isAuthenticated,
       user,
+      userUnreachable,
       signIn,
       signOut,
       refreshUser,
     }),
-    [isReady, isAuthenticated, user, signIn, signOut, refreshUser],
+    [
+      isReady,
+      isAuthenticated,
+      user,
+      userUnreachable,
+      signIn,
+      signOut,
+      refreshUser,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

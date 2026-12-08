@@ -45,6 +45,19 @@ const readStoredLanguage = async (
   return fromDevice;
 };
 
+/** Sets the state and saves it, under the same keys as before. */
+const usePersistedSetter = <T extends string>(
+  key: string,
+  setState: (value: T) => void,
+) =>
+  useCallback(
+    (value: T) => {
+      setState(value);
+      void AsyncStorage.setItem(key, value);
+    },
+    [key, setState],
+  );
+
 export const UserPreferencesProvider = ({
   children,
 }: {
@@ -53,13 +66,12 @@ export const UserPreferencesProvider = ({
   const systemScheme = useColorScheme();
   const [themePreference, setThemePreference] =
     useState<ThemeMode>(DEFAULT_THEME_MODE);
-  const [themeHydrated, setThemeHydrated] = useState(false);
   const [languagePreference, setLanguagePreference] =
     useState<LanguagePreference>("en");
-  const [languageHydrated, setLanguageHydrated] = useState(false);
   const [cardSort, setCardSortState] =
     useState<CardListSort>(DEFAULT_CARD_SORT);
-  const [cardSortHydrated, setCardSortHydrated] = useState(false);
+  /** All preferences are read together, so one flag covers them. */
+  const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -94,9 +106,7 @@ export const UserPreferencesProvider = ({
         }
       } finally {
         if (!cancelled) {
-          setThemeHydrated(true);
-          setLanguageHydrated(true);
-          setCardSortHydrated(true);
+          setHydrated(true);
         }
       }
     })();
@@ -107,59 +117,53 @@ export const UserPreferencesProvider = ({
   }, []);
 
   useEffect(() => {
-    if (!languageHydrated) {
+    if (!hydrated) {
       return;
     }
     void i18n.changeLanguage(languagePreference);
-  }, [languageHydrated, languagePreference]);
+  }, [hydrated, languagePreference]);
 
   const theme = resolveTheme(themePreference, systemScheme);
 
-  const setThemeMode = useCallback((mode: ThemeMode) => {
-    setThemePreference(mode);
-    void AsyncStorage.setItem(THEME_STORAGE_KEY, mode);
-  }, []);
-
-  const setLanguagePreferencePersisted = useCallback(
-    (next: LanguagePreference) => {
-      setLanguagePreference(next);
-      void AsyncStorage.setItem(LANGUAGE_STORAGE_KEY, next);
-    },
-    [],
+  const setThemeMode = usePersistedSetter<ThemeMode>(
+    THEME_STORAGE_KEY,
+    setThemePreference,
   );
-
-  const setCardSort = useCallback((next: CardListSort) => {
-    setCardSortState(next);
-    void AsyncStorage.setItem(CARD_SORT_STORAGE_KEY, next);
-  }, []);
+  const setLanguagePreferencePersisted = usePersistedSetter<LanguagePreference>(
+    LANGUAGE_STORAGE_KEY,
+    setLanguagePreference,
+  );
+  const setCardSort = usePersistedSetter<CardListSort>(
+    CARD_SORT_STORAGE_KEY,
+    setCardSortState,
+  );
 
   const themeValue = useMemo(
     () => ({
       themeMode: themePreference,
       theme,
-      hydrated: themeHydrated,
+      hydrated,
       setThemeMode,
     }),
-    [setThemeMode, theme, themeHydrated, themePreference],
+    [hydrated, setThemeMode, theme, themePreference],
   );
 
   const languageValue = useMemo(
     () => ({
       preference: languagePreference,
-      resolvedLocale: languagePreference,
-      hydrated: languageHydrated,
+      hydrated,
       setLanguagePreference: setLanguagePreferencePersisted,
     }),
-    [languageHydrated, languagePreference, setLanguagePreferencePersisted],
+    [hydrated, languagePreference, setLanguagePreferencePersisted],
   );
 
   const cardSortValue = useMemo(
     () => ({
       sort: cardSort,
-      hydrated: cardSortHydrated,
+      hydrated,
       setSort: setCardSort,
     }),
-    [cardSort, cardSortHydrated, setCardSort],
+    [cardSort, hydrated, setCardSort],
   );
 
   return (

@@ -1,4 +1,4 @@
-import { mock } from "bun:test";
+import { afterEach, mock } from "bun:test";
 import React from "react";
 
 Object.assign(globalThis, { __DEV__: true });
@@ -6,7 +6,10 @@ Object.assign(globalThis, { __DEV__: true });
 import "./mocks/api-client";
 import "./mocks/assets";
 import "./mocks/card-code-svg";
-import { expoBrightnessMocks } from "./mocks/expo-brightness";
+import {
+  expoBrightnessMocks,
+  resetBrightnessMocks,
+} from "./mocks/expo-brightness";
 import "./mocks/expo-constants";
 import "./mocks/expo-localization";
 import "./mocks/expo-secure-store";
@@ -16,10 +19,17 @@ import {
   navigationFocusMocks,
 } from "./mocks/navigation-focus";
 import "./mocks/react-native-actions-sheet";
-import { appStateMock } from "./mocks/react-native-app-state";
+import { appStateMock, resetAppState } from "./mocks/react-native-app-state";
 import "./mocks/react-native-gesture-reanimated";
 import "./mocks/react-native-legal";
 import "./mocks/sentry";
+
+// Test files share these mocks. One that leaves the app in the background,
+// or changes the brightness level, must not change the next file's tests.
+afterEach(() => {
+  resetAppState();
+  resetBrightnessMocks();
+});
 
 const asyncStorage = new Map<string, string>();
 

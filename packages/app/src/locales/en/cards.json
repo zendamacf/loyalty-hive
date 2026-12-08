@@ -9,6 +9,7 @@
   "sortMostViewed": "Most viewed",
   "sortLastViewed": "Last viewed",
   "loading": "Loading cards…",
+  "cardNotFound": "This card is no longer in your wallet.",
   "addCardA11y": "Add loyalty card",
   "openSettingsA11y": "Open settings",
   "codeViewBarcode": "Barcode",

@@ -9,6 +9,7 @@
   "sortMostViewed": "Más vistas",
   "sortLastViewed": "Última vista",
   "loading": "Cargando tarjetas…",
+  "cardNotFound": "Esta tarjeta ya no está en tu cartera.",
   "addCardA11y": "Añadir tarjeta de fidelidad",
   "openSettingsA11y": "Abrir ajustes",
   "codeViewBarcode": "Código de barras",

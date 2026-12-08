@@ -1,13 +1,13 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { getBrightnessAsync, setBrightnessAsync } from "expo-brightness";
-import { useFocusEffect, useLocalSearchParams } from "expo-router";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useLocalSearchParams } from "expo-router";
+import { useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, Text, View } from "react-native";
 
 import { CardCodeDisplay } from "@/components/CardCodeDisplay";
 import { CardManageSection } from "@/components/CardManageSection";
 import { CloseButton } from "@/components/CloseButton";
+import { DataLoadStatus } from "@/components/DataLoadStatus";
 import { ScreenHeader } from "@/components/ScreenHeader";
 import { ScreenShell } from "@/components/ScreenShell";
 import {
@@ -15,6 +15,8 @@ import {
   CARD_CODE_FROM_CARDS_VALUE,
   Routes,
 } from "@/constants/routes.constants";
+import { useCards } from "@/hooks/useCards";
+import { useMaxBrightness } from "@/hooks/useMaxBrightness";
 import { I18nNamespace } from "@/i18n/i18n.constants";
 import {
   AnalyticsEvents,
@@ -26,7 +28,8 @@ import {
   postApiV1CardsByIdViewMutation,
 } from "@/lib/api-client";
 import { resolveCardHeadings } from "@/lib/cardHeadings";
-import { type CardView, resolveCardView } from "@/lib/cardView";
+import { resolveCardView } from "@/lib/cardView";
+import { getErrorMessage } from "@/lib/getErrorMessage";
 import {
   showCardDetailsSheet,
   showDeleteCardSheet,
@@ -42,16 +45,6 @@ export const CardCodeScreen = () => {
   useTrackScreenView(Routes.CARD_CODE, { title: "Card Code Screen" });
   const params = useLocalSearchParams<{
     id?: string;
-    cardNumber?: string;
-    view?: string;
-    title?: string;
-    logoUrl?: string;
-    backgroundColor?: string;
-    brandName?: string;
-    label?: string;
-    createdAt?: string;
-    /** Owner email when another account shared the card. */
-    sharedBy?: string;
     [CARD_CODE_FROM_CARDS_PARAM]?: string;
   }>();
 
@@ -59,34 +52,15 @@ export const CardCodeScreen = () => {
   const cardId = typeof params.id === "string" ? params.id : "";
   const fromCards =
     params[CARD_CODE_FROM_CARDS_PARAM] === CARD_CODE_FROM_CARDS_VALUE;
-  const cardNumber =
-    typeof params.cardNumber === "string" ? params.cardNumber : "";
-  const brandName =
-    typeof params.brandName === "string" ? params.brandName : "";
-  const logoUrl = typeof params.logoUrl === "string" ? params.logoUrl : "";
-  const createdAt =
-    typeof params.createdAt === "string" ? params.createdAt : "";
-  const sharedBy = typeof params.sharedBy === "string" ? params.sharedBy : "";
-  const [label, setLabel] = useState(() =>
-    typeof params.label === "string" && params.label.trim() ? params.label : "",
-  );
-  const brandBackgroundColor =
-    typeof params.backgroundColor === "string" && params.backgroundColor.trim()
-      ? params.backgroundColor
-      : undefined;
-  const initialView = resolveCardView(
-    typeof params.view === "string" ? params.view : undefined,
-  );
-  const [displayView, setDisplayView] = useState<CardView>(initialView);
+  const { cards, query } = useCards();
+  const card = cards?.find((item) => item.id === cardId);
 
-  useEffect(() => {
-    setLabel(typeof params.label === "string" ? params.label : "");
-    setDisplayView(
-      resolveCardView(
-        typeof params.view === "string" ? params.view : undefined,
-      ),
-    );
-  }, [params.label, params.view]);
+  const cardNumber = card?.cardNumber ?? "";
+  const brandName = card?.brand?.name ?? "";
+  const label = card?.label ?? "";
+  const displayView = resolveCardView(card?.view ?? undefined);
+  const brandBackgroundColor = card?.brand?.backgroundColor ?? undefined;
+  const sharedBy = card?.sharedBy ?? "";
 
   const { title: displayName, subtitle } = useMemo(
     () => resolveCardHeadings(brandName, label),
@@ -100,54 +74,50 @@ export const CardCodeScreen = () => {
     },
   });
 
-  useFocusEffect(
-    useCallback(() => {
-      let initialBrightness: number | null = null;
-      let active = true;
+  useMaxBrightness();
 
-      void getBrightnessAsync().then((level) => {
-        initialBrightness = level;
-        if (active) {
-          void setBrightnessAsync(1);
-        } else {
-          void setBrightnessAsync(level);
-        }
-      });
-
-      return () => {
-        active = false;
-        if (initialBrightness !== null) {
-          void setBrightnessAsync(initialBrightness);
-        }
-      };
-    }, []),
-  );
-
+  // Once per card: later edits and list refreshes are not new views.
+  const trackedCardIdRef = useRef<string | null>(null);
   useEffect(() => {
-    if (!cardId) {
+    if (!card || trackedCardIdRef.current === card.id) {
       return;
     }
-
+    trackedCardIdRef.current = card.id;
     void trackAppEvent(AnalyticsEvents.CARD_VIEW_CODE, {
-      card_id: cardId,
-      view: displayView,
-      has_brand: Boolean(brandName.trim()),
+      card_id: card.id,
+      view: resolveCardView(card.view ?? undefined),
+      has_brand: Boolean(card.brand?.name.trim()),
       from_cards: fromCards,
     });
-  }, [brandName, cardId, displayView, fromCards]);
-
-  useEffect(() => {
-    if (!fromCards || !cardId) {
-      return;
+    if (fromCards) {
+      logCardView({ path: { id: card.id } });
     }
-    logCardView({ path: { id: cardId } });
-  }, [cardId, fromCards, logCardView]);
+  }, [card, fromCards, logCardView]);
+
+  if (!card) {
+    return (
+      <ScreenShell>
+        <ScreenHeader title="" actions={<CloseButton />} />
+        <ScreenShell.Body>
+          <DataLoadStatus
+            error={query.isError ? getErrorMessage(query.error) : null}
+            loaded={!query.isPending}
+            loadingLabel={t("loading")}
+          >
+            <Text style={[styles.notFound, { color: theme.textSecondary }]}>
+              {t("cardNotFound")}
+            </Text>
+          </DataLoadStatus>
+        </ScreenShell.Body>
+      </ScreenShell>
+    );
+  }
 
   const onDetailsPress = () => {
     void trackAppEvent(AnalyticsEvents.CARD_VIEW_DETAILS, {
       card_id: cardId,
     });
-    void showCardDetailsSheet({ cardNumber, createdAt });
+    void showCardDetailsSheet({ cardNumber, createdAt: card.createdAt });
   };
 
   const manageSection = sharedBy ? (
@@ -167,12 +137,6 @@ export const CardCodeScreen = () => {
           defaultView: displayView,
           brandName,
           activeSegmentColor: brandBackgroundColor,
-        }).then((updated) => {
-          if (!updated) {
-            return;
-          }
-          setLabel(updated.label);
-          setDisplayView(updated.view);
         });
       }}
       onSharePress={() => {
@@ -201,7 +165,7 @@ export const CardCodeScreen = () => {
             view={displayView}
             borderColor={theme.border}
             brand={displayName}
-            logoUrl={logoUrl}
+            logoUrl={card.brand?.logoUrl ?? ""}
             backgroundColor={brandBackgroundColor ?? theme.cardFallback}
           />
         </View>
@@ -226,6 +190,10 @@ const styles = StyleSheet.create({
   },
   sharedBy: {
     ...typography.caption,
+    textAlign: "center",
+  },
+  notFound: {
+    ...typography.body,
     textAlign: "center",
   },
 });

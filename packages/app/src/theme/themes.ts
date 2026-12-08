@@ -10,6 +10,8 @@ const shared = {
   error: "#EF4444",
   success: "#22C55E",
   primary: brandColors.primary,
+  onPrimary: "#0D1B2A",
+  onError: "#FFFFFF",
 } as const;
 
 export const lightTheme: Theme = {
@@ -46,7 +48,9 @@ export const purpleTheme: Theme = {
   menuShadow: "#0F0518",
   touchHighlight: "rgba(255, 255, 255, 0.14)",
   primary: brandColors.primary,
+  onPrimary: "#0D1B2A",
   error: "#EF4444",
+  onError: "#FFFFFF",
   success: "#22C55E",
 };
 

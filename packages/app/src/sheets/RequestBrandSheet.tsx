@@ -1,13 +1,14 @@
 import { useMutation } from "@tanstack/react-query";
 import { router } from "expo-router";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { useSheetPayload, useSheetRef } from "react-native-actions-sheet";
 
 import { Button } from "@/components/Button";
 import { Form } from "@/components/Form";
 import { FormGroup } from "@/components/FormGroup";
+import { TextField } from "@/components/TextField";
 import { Routes } from "@/constants/routes.constants";
 import { I18nNamespace } from "@/i18n/i18n.constants";
 import { getUrlHost, trackBrandRequestSubmitted } from "@/lib/analytics";
@@ -16,7 +17,7 @@ import {
   postApiV1BrandRequestsMutation,
 } from "@/lib/api-client";
 import { getErrorMessage } from "@/lib/getErrorMessage";
-import { radius, spacing, typography } from "@/theme/theme";
+import { spacing, typography } from "@/theme/theme";
 import { useTheme } from "@/theme/useTheme";
 
 import { ActionSheetFrame } from "./ActionSheetFrame";
@@ -44,14 +45,6 @@ export const RequestBrandSheet = () => {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submittedRequest, setSubmittedRequest] =
     useState<PostApiV1BrandRequestsResponse | null>(null);
-
-  useEffect(() => {
-    setRequestedName(initialName);
-    setUrl("");
-    setNotes("");
-    setSubmitError(null);
-    setSubmittedRequest(null);
-  }, [initialName]);
 
   const { mutateAsync: submitRequest, isPending } = useMutation({
     ...postApiV1BrandRequestsMutation(),
@@ -130,26 +123,13 @@ export const RequestBrandSheet = () => {
               title={t("requestBrandAddCustomCard")}
               onPress={openLinkedCustomCardScan}
             />
-            <Pressable
-              accessibilityRole="button"
-              style={({ pressed }) => [
-                styles.secondaryButton,
-                { borderColor: theme.border },
-                pressed && styles.secondaryButtonPressed,
-              ]}
+            <Button
+              variant="secondary"
+              title={t("requestBrandDone")}
               onPress={() => {
                 sheetRef.current?.hide();
               }}
-            >
-              <Text
-                style={[
-                  styles.secondaryButtonText,
-                  { color: theme.textPrimary },
-                ]}
-              >
-                {t("requestBrandDone")}
-              </Text>
-            </Pressable>
+            />
           </View>
         ) : (
           <View style={styles.footer}>
@@ -180,66 +160,39 @@ export const RequestBrandSheet = () => {
       ) : (
         <Form>
           <FormGroup label={t("requestBrandNameLabel")}>
-            <TextInput
+            <TextField
               accessibilityLabel={t("requestBrandNameLabel")}
               value={requestedName}
               onChangeText={setRequestedName}
               placeholder={t("requestBrandNameLabel")}
-              placeholderTextColor={theme.textSecondary}
               autoCapitalize="words"
               autoCorrect={false}
               editable={!isPending}
-              style={[
-                styles.input,
-                {
-                  borderColor: theme.border,
-                  color: theme.textPrimary,
-                  backgroundColor: theme.surface,
-                },
-              ]}
             />
           </FormGroup>
 
           <FormGroup label={t("requestBrandUrlLabel")}>
-            <TextInput
+            <TextField
               accessibilityLabel={t("requestBrandUrlLabel")}
               value={url}
               onChangeText={setUrl}
               placeholder={t("requestBrandUrlPlaceholder")}
-              placeholderTextColor={theme.textSecondary}
               keyboardType="url"
               autoCapitalize="none"
               autoCorrect={false}
               editable={!isPending}
-              style={[
-                styles.input,
-                {
-                  borderColor: theme.border,
-                  color: theme.textPrimary,
-                  backgroundColor: theme.surface,
-                },
-              ]}
             />
           </FormGroup>
 
           <FormGroup label={t("requestBrandNotesLabel")}>
-            <TextInput
+            <TextField
               accessibilityLabel={t("requestBrandNotesLabel")}
               value={notes}
               onChangeText={setNotes}
               placeholder={t("requestBrandNotesPlaceholder")}
-              placeholderTextColor={theme.textSecondary}
               multiline
               editable={!isPending}
-              style={[
-                styles.input,
-                styles.notesInput,
-                {
-                  borderColor: theme.border,
-                  color: theme.textPrimary,
-                  backgroundColor: theme.surface,
-                },
-              ]}
+              style={styles.notesInput}
             />
           </FormGroup>
         </Form>
@@ -249,13 +202,6 @@ export const RequestBrandSheet = () => {
 };
 
 const styles = StyleSheet.create({
-  input: {
-    borderWidth: 1,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    ...typography.body,
-  },
   notesInput: {
     minHeight: 88,
     textAlignVertical: "top",
@@ -269,17 +215,5 @@ const styles = StyleSheet.create({
   },
   footer: {
     gap: spacing.sm,
-  },
-  secondaryButton: {
-    borderWidth: 1,
-    borderRadius: radius.md,
-    paddingVertical: spacing.sm,
-    alignItems: "center",
-  },
-  secondaryButtonPressed: {
-    opacity: 0.7,
-  },
-  secondaryButtonText: {
-    ...typography.bodySemibold,
   },
 });

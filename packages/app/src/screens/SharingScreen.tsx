@@ -10,6 +10,7 @@ import { FormGroup } from "@/components/FormGroup";
 import { ScreenHeader } from "@/components/ScreenHeader";
 import { ScreenShell } from "@/components/ScreenShell";
 import { Routes } from "@/constants/routes.constants";
+import { useCards } from "@/hooks/useCards";
 import { I18nNamespace } from "@/i18n/i18n.constants";
 import {
   AnalyticsEvents,
@@ -19,7 +20,6 @@ import {
 import {
   deleteApiV1SharesById,
   deleteApiV1SharesInvitesById,
-  getApiV1CardsOptions,
   getApiV1CardsQueryKey,
   getApiV1SharesIncomingInvitesOptions,
   getApiV1SharesIncomingInvitesQueryKey,
@@ -179,7 +179,7 @@ export const SharingScreen = () => {
   const incoming = useQuery(getApiV1SharesIncomingOptions());
   const incomingInvites = useQuery(getApiV1SharesIncomingInvitesOptions());
   // Card names for card shares. Shared and owned cards are both in this list.
-  const cards = useQuery(getApiV1CardsOptions());
+  const { cards } = useCards();
 
   /** "All cards", or the card name. */
   const what = ({
@@ -190,7 +190,7 @@ export const SharingScreen = () => {
     cardId: string | null;
   }) => {
     if (scope === "account") return t("allCards");
-    const card = cards.data?.find((c) => c.id === cardId);
+    const card = cards?.find((c) => c.id === cardId);
     if (!card) return t("oneCard");
     return resolveCardHeadings(card.brand?.name ?? "", card.label ?? "").title;
   };

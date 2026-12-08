@@ -1,27 +1,23 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   type BarcodeScanningResult,
   CameraView,
   useCameraPermissions,
 } from "expo-camera";
-import { router, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
+import { Button } from "@/components/Button";
 import { CloseButton } from "@/components/CloseButton";
 import { ScanGuideOverlay } from "@/components/ScanGuideOverlay";
 import { ScreenHeader } from "@/components/ScreenHeader";
 import { ScreenShell } from "@/components/ScreenShell";
 import { Routes } from "@/constants/routes.constants";
+import { useCreateCard } from "@/hooks/useCreateCard";
 import { I18nNamespace } from "@/i18n/i18n.constants";
-import { trackCardAdd, useTrackScreenView } from "@/lib/analytics";
-import {
-  getApiV1CardsQueryKey,
-  postApiV1CardsMutation,
-} from "@/lib/api-client";
+import { useTrackScreenView } from "@/lib/analytics";
 import { type CardView, resolveCardViewFromBarcodeType } from "@/lib/cardView";
-import { getErrorMessage } from "@/lib/getErrorMessage";
 import { showScanManualEntrySheet } from "@/sheets";
 import { radius, spacing, typography } from "../theme/theme";
 import { useTheme } from "../theme/useTheme";
@@ -66,13 +62,10 @@ export const ScanScreen = () => {
   const hasHeaderContext = Boolean(selectedBrandId && selectedBrandName);
 
   const [permission, requestPermission] = useCameraPermissions();
-  const [isSaving, setIsSaving] = useState(false);
   const [manualEntryOpen, setManualEntryOpen] = useState(false);
-  const [saveError, setSaveError] = useState<string | null>(null);
-  const saveLockRef = useRef(false);
+  const { createCard, isSaving, saveError } = useCreateCard("scan");
   const scanLockRef = useRef(false);
   const cameraRef = useRef<CameraView>(null);
-  const queryClient = useQueryClient();
 
   const headerTitle = useMemo(() => {
     if (selectedBrandId && selectedBrandName) {
@@ -99,46 +92,22 @@ export const ScanScreen = () => {
     return isSaving ? t("savingCard") : scanPrompt;
   }, [hasHeaderContext, isSaving, scanPrompt, t]);
 
-  const { mutateAsync: createCard } = useMutation({
-    ...postApiV1CardsMutation(),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: getApiV1CardsQueryKey() });
-    },
-  });
-
   const saveCard = useCallback(
     async (cardNumber: string, cardType: CardView | null) => {
       const trimmed = cardNumber.trim();
-      if (!trimmed || saveLockRef.current) {
+      if (!trimmed) {
         return;
       }
-      saveLockRef.current = true;
-      setIsSaving(true);
-      setSaveError(null);
-
-      try {
-        await createCard({
-          body: {
-            cardNumber: trimmed,
-            label: isCustomCard ? suggestedLabel : null,
-            brandId: selectedBrandId,
-            brandRequestId: isCustomCard ? brandRequestId : null,
-            view: cardType,
-          },
-        });
-        trackCardAdd({
-          method: "scan",
-          isCustomCard,
+      await createCard(
+        {
+          cardNumber: trimmed,
+          label: isCustomCard ? suggestedLabel : null,
           brandId: selectedBrandId,
+          brandRequestId: isCustomCard ? brandRequestId : null,
           view: cardType,
-        });
-        router.dismissTo(Routes.CARDS);
-      } catch (err) {
-        setSaveError(getErrorMessage(err));
-      } finally {
-        saveLockRef.current = false;
-        setIsSaving(false);
-      }
+        },
+        isCustomCard,
+      );
     },
     [brandRequestId, createCard, isCustomCard, selectedBrandId, suggestedLabel],
   );
@@ -231,12 +200,10 @@ export const ScanScreen = () => {
         <Text style={[styles.message, { color: theme.textSecondary }]}>
           {t("cameraAccessMessage")}
         </Text>
-        <Pressable
+        <Button
+          title={t("allowCamera")}
           onPress={() => void requestPermission()}
-          style={[styles.button, { backgroundColor: theme.primary }]}
-        >
-          <Text style={styles.buttonText}>{t("allowCamera")}</Text>
-        </Pressable>
+        />
       </ScreenShell>
     );
   }
@@ -286,18 +253,13 @@ export const ScanScreen = () => {
         ) : null}
 
         {!isSaving ? (
-          <Pressable
+          <Button
+            variant="secondary"
+            title={t("enterManually")}
             onPress={() => {
               void openManualEntry();
             }}
-            style={[styles.secondaryButton, { borderColor: theme.border }]}
-          >
-            <Text
-              style={[styles.secondaryButtonText, { color: theme.textPrimary }]}
-            >
-              {t("enterManually")}
-            </Text>
-          </Pressable>
+          />
         ) : null}
       </ScreenShell.Body>
     </ScreenShell>
@@ -317,15 +279,6 @@ const styles = StyleSheet.create({
     textAlign: "center",
     marginBottom: spacing.lg,
   },
-  button: {
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
-  },
-  buttonText: {
-    color: "#0D1B2A",
-    ...typography.bodySemibold,
-  },
   body: {
     gap: spacing.md,
   },
@@ -344,14 +297,5 @@ const styles = StyleSheet.create({
   },
   saveError: {
     ...typography.caption,
-  },
-  secondaryButton: {
-    borderWidth: 1,
-    borderRadius: radius.md,
-    paddingVertical: spacing.sm,
-    alignItems: "center",
-  },
-  secondaryButtonText: {
-    ...typography.bodySemibold,
   },
 });

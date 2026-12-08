@@ -29,7 +29,8 @@ export function setUnauthorizedHandler(
   }
 }
 
-async function handleUnauthorized(): Promise<void> {
+/** Runs the handler once, even when several requests get a 401 at the same time. */
+export async function handleUnauthorized(): Promise<void> {
   if (handlingUnauthorized || !onUnauthorized) {
     return;
   }
@@ -51,8 +52,14 @@ export function installUnauthorizedInterceptor(
 
   installedClients.add(targetClient);
 
-  targetClient.interceptors.response.use((response, _request, options) => {
-    if (response.status === 401 && requestUsesBearerAuth(options)) {
+  targetClient.interceptors.response.use((response, request, options) => {
+    // Only a token the API rejected means the session expired. Requests sent
+    // without one, such as a screen refetching just after sign-out, do not.
+    if (
+      response.status === 401 &&
+      requestUsesBearerAuth(options) &&
+      request.headers.get("Authorization")?.startsWith("Bearer ")
+    ) {
       void handleUnauthorized();
     }
 

@@ -3,16 +3,8 @@ import { router, useLocalSearchParams } from "expo-router";
 import type { TFunction } from "i18next";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  ActivityIndicator,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-
-import { AppTitle } from "@/components/AppTitle";
+import { ActivityIndicator } from "react-native";
+import { AuthLayout } from "@/components/AuthLayout";
 import { Button } from "@/components/Button";
 import { Routes } from "@/constants/routes.constants";
 import { I18nNamespace } from "@/i18n/i18n.constants";
@@ -31,7 +23,6 @@ import {
 import { useAuth } from "@/lib/auth";
 import { getErrorMessage } from "@/lib/getErrorMessage";
 import { savePendingShareToken } from "@/lib/pending-share";
-import { radius, spacing, typography } from "@/theme/theme";
 import { useTheme } from "@/theme/useTheme";
 
 /** API status → message. The API sends 400, 403 or 410 for a bad link. */
@@ -101,35 +92,26 @@ export const AcceptShareScreen = () => {
     }
 
     void (async () => {
-      try {
-        const { data, error, response } = await postApiV1SharesPreview({
-          body: { token },
-        });
-        if (data) {
-          setState({ status: "ready", invite: data });
-          return;
-        }
-        setState(failed("preview", response?.status, error));
-      } catch (err) {
-        // The client throws when there is no network.
-        setState(failed("preview", undefined, err));
-      }
+      // Without a response (offline), `response` is undefined: getErrorMessage shows the offline text.
+      const { data, error, response } = await postApiV1SharesPreview({
+        body: { token },
+      });
+      setState(
+        data
+          ? { status: "ready", invite: data }
+          : failed("preview", response?.status, error),
+      );
     })();
   }, [isReady, isAuthenticated, hasUser, emailVerified, token]);
 
   const accept = async (invite: PostApiV1SharesPreviewResponse) => {
     if (typeof token !== "string") return;
     setState({ status: "accepting", invite });
-    try {
-      const { error, response } = await postApiV1SharesAccept({
-        body: { token },
-      });
-      if (error) {
-        setState(failed("accept", response?.status, error));
-        return;
-      }
-    } catch (err) {
-      setState(failed("accept", undefined, err));
+    const { error, response } = await postApiV1SharesAccept({
+      body: { token },
+    });
+    if (error) {
+      setState(failed("accept", response?.status, error));
       return;
     }
     void trackAppEvent(AnalyticsEvents.SHARE_ACCEPT, {
@@ -147,109 +129,57 @@ export const AcceptShareScreen = () => {
   const goToCards = () => router.replace(Routes.CARDS);
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]}>
-      <View style={styles.container}>
-        <AppTitle />
-        {state.status === "loading" ? (
-          <>
-            <ActivityIndicator color={theme.primary} />
-            <Text style={[styles.body, { color: theme.textSecondary }]}>
-              {t("acceptShareLoading")}
-            </Text>
-          </>
-        ) : null}
-        {state.status === "ready" || state.status === "accepting" ? (
-          <>
-            <Text style={[styles.title, { color: theme.textPrimary }]}>
-              {state.invite.scope === "account"
-                ? t("acceptShareAccountTitle", {
-                    email: state.invite.ownerEmail,
-                  })
-                : t("acceptShareCardTitle", {
-                    email: state.invite.ownerEmail,
-                  })}
-            </Text>
-            <Text style={[styles.body, { color: theme.textSecondary }]}>
-              {state.invite.scope === "account"
-                ? t("acceptShareAccountBody")
-                : t("acceptShareCardBody")}
-            </Text>
-            <Button
-              title={
-                state.status === "accepting"
-                  ? t("acceptShareAccepting")
-                  : t("acceptShareAccept")
-              }
-              disabled={state.status === "accepting"}
-              onPress={() => {
-                void accept(state.invite);
-              }}
-            />
-            <Pressable
-              accessibilityRole="button"
-              disabled={state.status === "accepting"}
-              onPress={goToCards}
-              style={({ pressed }) => [
-                styles.secondaryButton,
-                { borderColor: theme.border },
-                pressed && styles.secondaryButtonPressed,
-              ]}
-            >
-              <Text
-                style={[
-                  styles.secondaryButtonText,
-                  { color: theme.textPrimary },
-                ]}
-              >
-                {t("acceptShareNotNow")}
-              </Text>
-            </Pressable>
-          </>
-        ) : null}
-        {state.status === "error" ? (
-          <>
-            <Text style={[styles.title, { color: theme.textPrimary }]}>
-              {t("acceptShareErrorTitle")}
-            </Text>
-            <Text style={[styles.body, { color: theme.error }]}>
-              {linkErrorMessage(t, state.code, state.error)}
-            </Text>
-            <Button title={t("acceptShareBack")} onPress={goToCards} />
-          </>
-        ) : null}
-      </View>
-    </SafeAreaView>
+    <AuthLayout centered>
+      {state.status === "loading" ? (
+        <>
+          <ActivityIndicator color={theme.primary} />
+          <AuthLayout.Body>{t("acceptShareLoading")}</AuthLayout.Body>
+        </>
+      ) : null}
+      {state.status === "ready" || state.status === "accepting" ? (
+        <>
+          <AuthLayout.Title>
+            {state.invite.scope === "account"
+              ? t("acceptShareAccountTitle", {
+                  email: state.invite.ownerEmail,
+                })
+              : t("acceptShareCardTitle", {
+                  email: state.invite.ownerEmail,
+                })}
+          </AuthLayout.Title>
+          <AuthLayout.Body>
+            {state.invite.scope === "account"
+              ? t("acceptShareAccountBody")
+              : t("acceptShareCardBody")}
+          </AuthLayout.Body>
+          <Button
+            title={
+              state.status === "accepting"
+                ? t("acceptShareAccepting")
+                : t("acceptShareAccept")
+            }
+            disabled={state.status === "accepting"}
+            onPress={() => {
+              void accept(state.invite);
+            }}
+          />
+          <Button
+            variant="secondary"
+            title={t("acceptShareNotNow")}
+            disabled={state.status === "accepting"}
+            onPress={goToCards}
+          />
+        </>
+      ) : null}
+      {state.status === "error" ? (
+        <>
+          <AuthLayout.Title>{t("acceptShareErrorTitle")}</AuthLayout.Title>
+          <AuthLayout.Body tone="error">
+            {linkErrorMessage(t, state.code, state.error)}
+          </AuthLayout.Body>
+          <Button title={t("acceptShareBack")} onPress={goToCards} />
+        </>
+      ) : null}
+    </AuthLayout>
   );
 };
-
-const styles = StyleSheet.create({
-  safe: { flex: 1 },
-  container: {
-    flex: 1,
-    padding: spacing.lg,
-    justifyContent: "center",
-    alignItems: "center",
-    gap: spacing.md,
-  },
-  title: {
-    ...typography.title,
-    textAlign: "center",
-  },
-  body: {
-    ...typography.body,
-    textAlign: "center",
-  },
-  secondaryButton: {
-    alignSelf: "stretch",
-    borderWidth: 1,
-    borderRadius: radius.md,
-    paddingVertical: spacing.sm,
-    alignItems: "center",
-  },
-  secondaryButtonPressed: {
-    opacity: 0.7,
-  },
-  secondaryButtonText: {
-    ...typography.bodySemibold,
-  },
-});

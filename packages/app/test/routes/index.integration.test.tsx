@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 
 import { waitFor } from "@testing-library/react-native";
 
@@ -7,7 +7,11 @@ import { Routes } from "@/constants/routes.constants";
 import i18n from "@/i18n";
 import { I18nNamespace } from "@/i18n/i18n.constants";
 import { AUTH_TOKEN_STORAGE_KEY } from "@/lib/auth/auth.constants";
-import { getApiV1AuthMeMock } from "../mocks/api-client";
+import {
+  getApiV1AuthMeMock,
+  networkErrorResult,
+  resetApiMocks,
+} from "../mocks/api-client";
 import { getExpoRouterMocks } from "../mocks/expo-router";
 import {
   clearSecureStoreMock,
@@ -33,6 +37,10 @@ describe("[Integration] app index", () => {
         error: undefined,
       }),
     );
+  });
+
+  afterEach(() => {
+    resetApiMocks();
   });
 
   it("redirects to cards when a stored auth token exists", async () => {
@@ -78,5 +86,18 @@ describe("[Integration] app index", () => {
         params: { email: "new@example.com" },
       });
     });
+  });
+
+  it("opens the cards when the session is restored offline", async () => {
+    getApiV1AuthMeMock.mockClear();
+    setSecureStoreItem(AUTH_TOKEN_STORAGE_KEY, "stored-token");
+    getApiV1AuthMeMock.mockImplementation(networkErrorResult);
+
+    await renderWithProviders(<Index />);
+
+    await waitFor(() => {
+      expect(expoRouterMocks.replace).toHaveBeenCalledWith(Routes.CARDS);
+    });
+    expect(getApiV1AuthMeMock).toHaveBeenCalledTimes(1);
   });
 });

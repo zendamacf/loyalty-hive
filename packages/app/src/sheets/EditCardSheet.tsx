@@ -1,31 +1,29 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, StyleSheet, TextInput, View } from "react-native";
+import { Alert, StyleSheet, View } from "react-native";
 import { useSheetPayload, useSheetRef } from "react-native-actions-sheet";
 
 import { Button } from "@/components/Button";
 import { CardCodeViewToggle } from "@/components/CardCodeViewToggle";
 import { Form } from "@/components/Form";
 import { FormGroup } from "@/components/FormGroup";
+import { TextField } from "@/components/TextField";
 import { I18nNamespace } from "@/i18n/i18n.constants";
 import { AnalyticsEvents, trackAppEvent } from "@/lib/analytics";
 import {
+  type GetApiV1CardsResponse,
   getApiV1CardsQueryKey,
   patchApiV1CardsByIdMutation,
 } from "@/lib/api-client";
-import { type CardView, resolveCardView } from "@/lib/cardView";
+import type { CardView } from "@/lib/cardView";
 import { getErrorMessage } from "@/lib/getErrorMessage";
-import { radius, spacing, typography } from "@/theme/theme";
-import { useTheme } from "@/theme/useTheme";
 
 import { ActionSheetFrame } from "./ActionSheetFrame";
 import { SheetIds } from "./sheetIds";
-import type { EditCardSheetReturnValue } from "./sheets.types";
 
 export const EditCardSheet = () => {
   const { t } = useTranslation(I18nNamespace.Cards);
-  const { theme } = useTheme();
   const sheetRef = useSheetRef(SheetIds.EDIT_CARD);
   const payload = useSheetPayload(SheetIds.EDIT_CARD);
   const cardId = payload?.cardId ?? "";
@@ -43,14 +41,17 @@ export const EditCardSheet = () => {
   const [editLabel, setEditLabel] = useState(label);
   const [editView, setEditView] = useState<CardView>(defaultView);
 
-  useEffect(() => {
-    setEditLabel(label);
-    setEditView(defaultView);
-  }, [defaultView, label]);
-
   const { mutateAsync: updateCard, isPending: isSaving } = useMutation({
     ...patchApiV1CardsByIdMutation(),
-    onSuccess: () => {
+    onSuccess: (updated) => {
+      // Show the change at once on every screen that reads the card list.
+      queryClient.setQueriesData<GetApiV1CardsResponse>(
+        { queryKey: getApiV1CardsQueryKey() },
+        (cards) =>
+          cards?.map((card) =>
+            card.id === updated.id ? { ...card, ...updated } : card,
+          ),
+      );
       void queryClient.invalidateQueries({ queryKey: getApiV1CardsQueryKey() });
     },
   });
@@ -65,23 +66,19 @@ export const EditCardSheet = () => {
     }
 
     try {
-      const updated = await updateCard({
+      await updateCard({
         path: { id: cardId },
         body: {
           label: editLabel.trim() || null,
           view: editView,
         },
       });
-      const returnValue: EditCardSheetReturnValue = {
-        label: (updated.label ?? editLabel).trim(),
-        view: resolveCardView(updated.view ?? editView),
-      };
       void trackAppEvent(AnalyticsEvents.CARD_EDIT, {
         card_id: cardId,
         has_brand: hasBrand,
-        view: returnValue.view,
+        view: editView,
       });
-      sheetRef.current?.hide(returnValue);
+      sheetRef.current?.hide();
     } catch (err) {
       Alert.alert(t("saveCardErrorTitle"), getErrorMessage(err));
     }
@@ -112,23 +109,14 @@ export const EditCardSheet = () => {
     >
       <Form>
         <FormGroup label={labelFieldLabel}>
-          <TextInput
+          <TextField
             accessibilityLabel={labelFieldLabel}
             value={editLabel}
             onChangeText={setEditLabel}
             placeholder={labelFieldLabel}
-            placeholderTextColor={theme.textSecondary}
             autoCapitalize="words"
             autoCorrect={false}
             editable={!isSaving}
-            style={[
-              styles.input,
-              {
-                borderColor: theme.border,
-                color: theme.textPrimary,
-                backgroundColor: theme.surface,
-              },
-            ]}
           />
         </FormGroup>
 
@@ -147,13 +135,6 @@ export const EditCardSheet = () => {
 };
 
 const styles = StyleSheet.create({
-  input: {
-    borderWidth: 1,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    ...typography.body,
-  },
   viewToggle: {
     alignSelf: "stretch",
   },

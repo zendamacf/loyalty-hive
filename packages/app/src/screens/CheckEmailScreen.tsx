@@ -1,9 +1,8 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Linking, StyleSheet, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-
+import { Linking, StyleSheet, Text } from "react-native";
+import { AuthLayout } from "@/components/AuthLayout";
 import { Routes } from "@/constants/routes.constants";
 import { I18nNamespace } from "@/i18n/i18n.constants";
 import {
@@ -15,9 +14,8 @@ import { postApiV1AuthResendVerification } from "@/lib/api-client";
 import { authApiHeaders } from "@/lib/api-client/auth-api-headers";
 import { useAuth } from "@/lib/auth";
 import { getErrorMessage } from "@/lib/getErrorMessage";
-import { AppTitle } from "../components/AppTitle";
 import { Button } from "../components/Button";
-import { spacing, typography } from "../theme/theme";
+import { typography } from "../theme/theme";
 import { useTheme } from "../theme/useTheme";
 
 export const CheckEmailScreen = () => {
@@ -95,57 +93,35 @@ export const CheckEmailScreen = () => {
   };
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]}>
-      <View style={styles.container}>
-        <AppTitle />
-        <Text style={[styles.title, { color: theme.textPrimary }]}>
-          {t("checkEmailTitle")}
+    <AuthLayout>
+      <AuthLayout.Title>{t("checkEmailTitle")}</AuthLayout.Title>
+      <AuthLayout.Body>{t("checkEmailBody", { email })}</AuthLayout.Body>
+      {error ? (
+        <Text style={[styles.feedback, { color: theme.error }]}>{error}</Text>
+      ) : null}
+      {info ? (
+        <Text style={[styles.feedback, { color: theme.textSecondary }]}>
+          {info}
         </Text>
-        <Text style={[styles.body, { color: theme.textSecondary }]}>
-          {t("checkEmailBody", { email })}
-        </Text>
-        {error ? (
-          <Text style={[styles.feedback, { color: theme.error }]}>{error}</Text>
-        ) : null}
-        {info ? (
-          <Text style={[styles.feedback, { color: theme.textSecondary }]}>
-            {info}
-          </Text>
-        ) : null}
-        <Button title={t("checkEmailOpenMail")} onPress={handleOpenMail} />
-        <Button
-          title={isResending ? t("checkEmailResending") : t("checkEmailResend")}
-          onPress={() => void handleResend()}
-          disabled={isResending || !email}
-        />
-        <Button
-          title={
-            isRefreshing ? t("checkEmailRefreshing") : t("checkEmailVerified")
-          }
-          onPress={() => void handleVerifiedRefresh()}
-          disabled={isRefreshing}
-        />
-      </View>
-    </SafeAreaView>
+      ) : null}
+      <Button title={t("checkEmailOpenMail")} onPress={handleOpenMail} />
+      <Button
+        title={isResending ? t("checkEmailResending") : t("checkEmailResend")}
+        onPress={() => void handleResend()}
+        disabled={isResending || !email}
+      />
+      <Button
+        title={
+          isRefreshing ? t("checkEmailRefreshing") : t("checkEmailVerified")
+        }
+        onPress={() => void handleVerifiedRefresh()}
+        disabled={isRefreshing}
+      />
+    </AuthLayout>
   );
 };
 
 const styles = StyleSheet.create({
-  safe: { flex: 1 },
-  container: {
-    flex: 1,
-    padding: spacing.lg,
-    justifyContent: "center",
-    gap: spacing.md,
-  },
-  title: {
-    ...typography.title,
-    textAlign: "center",
-  },
-  body: {
-    ...typography.body,
-    textAlign: "center",
-  },
   feedback: {
     ...typography.body,
     textAlign: "center",
