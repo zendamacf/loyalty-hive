@@ -14,9 +14,10 @@ describe("[Unit] router", () => {
     expect(routeFromPath("/admin/users/123")).toBe("users");
     expect(routeFromPath("/admin/brand-requests")).toBe("brand-requests");
     expect(routeFromPath("/admin/shares")).toBe("shares");
-    expect(routeFromPath("/admin/")).toBe("users");
-    expect(routeFromPath("/admin")).toBe("users");
-    expect(routeFromPath("/admin/unknown")).toBe("users");
+    expect(routeFromPath("/admin/dashboard")).toBe("dashboard");
+    expect(routeFromPath("/admin/")).toBe("dashboard");
+    expect(routeFromPath("/admin")).toBe("dashboard");
+    expect(routeFromPath("/admin/unknown")).toBe("dashboard");
   });
 
   it("builds paths under /admin", () => {

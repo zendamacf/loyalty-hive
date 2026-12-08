@@ -15,6 +15,7 @@ import {
 } from "../test/fetch-mock";
 import {
   ADMIN,
+  adminStats,
   adminUser,
   brandRequest,
   brandRequestList,
@@ -41,6 +42,8 @@ function mockAdminApi(initiallyLoggedIn: boolean) {
       case "POST /api/v1/admin/auth/logout":
         loggedIn = false;
         return new Response(null, { status: 204 });
+      case "GET /api/v1/admin/stats":
+        return loggedIn ? jsonResponse(adminStats()) : errorResponse(401);
       case "GET /api/v1/admin/users":
         return loggedIn
           ? jsonResponse(userList([adminUser()]))
@@ -63,7 +66,7 @@ describe("[Integration] App", () => {
     expect(await screen.findByRole("button", { name: "Log in" })).toBeDefined();
   });
 
-  it("logs in, shows users, and logs out", async () => {
+  it("logs in, shows the dashboard, and logs out", async () => {
     mockAdminApi(false);
     render(<App />);
 
@@ -75,14 +78,27 @@ describe("[Integration] App", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Log in" }));
 
-    expect(await screen.findByText("user@example.com")).toBeDefined();
+    expect(
+      await screen.findByRole("heading", { name: "Dashboard" }),
+    ).toBeDefined();
     expect(screen.getByText(ADMIN.email)).toBeDefined();
 
     fireEvent.click(screen.getByRole("button", { name: "Log out" }));
     expect(await screen.findByRole("button", { name: "Log in" })).toBeDefined();
   });
 
-  it("opens the users page directly when a session exists", async () => {
+  it("opens the dashboard directly when a session exists", async () => {
+    mockAdminApi(true);
+    render(<App />);
+
+    expect(
+      await screen.findByRole("heading", { name: "Dashboard" }),
+    ).toBeDefined();
+    expect(await screen.findByText("1,284")).toBeDefined();
+  });
+
+  it("opens the users page from a deep link", async () => {
+    window.history.replaceState(null, "", "/admin/users");
     mockAdminApi(true);
     render(<App />);
 
@@ -90,7 +106,7 @@ describe("[Integration] App", () => {
     expect(await screen.findByText("user@example.com")).toBeDefined();
   });
 
-  it("shows Users first in the main navigation", async () => {
+  it("shows Dashboard first in the main navigation", async () => {
     mockAdminApi(true);
     render(<App />);
 
@@ -99,13 +115,13 @@ describe("[Integration] App", () => {
       within(nav)
         .getAllByRole("link")
         .map((link) => link.textContent),
-    ).toEqual(["Users", "Brand requests", "Shares"]);
+    ).toEqual(["Dashboard", "Users", "Brand requests", "Shares"]);
   });
 
   it("moves between pages with the main navigation", async () => {
     mockAdminApi(true);
     render(<App />);
-    expect(await screen.findByText("user@example.com")).toBeDefined();
+    expect(await screen.findByText("1,284")).toBeDefined();
 
     const nav = screen.getByRole("navigation", { name: "Main" });
     const brandLink = within(nav).getByRole("link", { name: "Brand requests" });
@@ -151,7 +167,7 @@ describe("[Integration] App", () => {
     mockFetch((url, init) => {
       if (url.pathname.endsWith("/auth/me")) return jsonResponse(ADMIN);
       if (init.method === "POST") throw new TypeError("Failed to fetch");
-      return jsonResponse(brandRequestList([]));
+      return jsonResponse(adminStats());
     });
     render(<App />);
 

@@ -2,12 +2,14 @@ import { useCallback, useEffect, useState } from "react";
 import { AppTitle } from "./AppTitle";
 import { type Admin, getMe, logout } from "./api";
 import { BrandRequestsPage } from "./BrandRequestsPage";
+import { DashboardPage } from "./DashboardPage";
 import { LoginPage } from "./LoginPage";
 import { pathForRoute, type Route, useRoute } from "./router";
 import { SharesPage } from "./SharesPage";
 import { UsersPage } from "./UsersPage";
 
 const NAV: { route: Route; label: string }[] = [
+  { route: "dashboard", label: "Dashboard" },
   { route: "users", label: "Users" },
   { route: "brand-requests", label: "Brand requests" },
   { route: "shares", label: "Shares" },
@@ -84,12 +86,14 @@ export function App() {
         </p>
       )}
       <main>
-        {route === "brand-requests" ? (
+        {route === "users" ? (
+          <UsersPage onUnauthorized={handleUnauthorized} />
+        ) : route === "brand-requests" ? (
           <BrandRequestsPage onUnauthorized={handleUnauthorized} />
         ) : route === "shares" ? (
           <SharesPage onUnauthorized={handleUnauthorized} />
         ) : (
-          <UsersPage onUnauthorized={handleUnauthorized} />
+          <DashboardPage onUnauthorized={handleUnauthorized} />
         )}
       </main>
     </>

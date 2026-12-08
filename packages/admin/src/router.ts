@@ -3,10 +3,15 @@ import { useCallback, useEffect, useState } from "react";
 /** Must match `base` in vite.config.ts and the API mount path. */
 const BASE_PATH = "/admin";
 
-export const ROUTES = ["users", "brand-requests", "shares"] as const;
+export const ROUTES = [
+  "dashboard",
+  "users",
+  "brand-requests",
+  "shares",
+] as const;
 export type Route = (typeof ROUTES)[number];
 
-const DEFAULT_ROUTE: Route = "users";
+const DEFAULT_ROUTE: Route = "dashboard";
 
 export function pathForRoute(route: Route): string {
   return `${BASE_PATH}/${route}`;
