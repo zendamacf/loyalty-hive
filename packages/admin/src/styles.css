@@ -289,7 +289,8 @@ td.url {
   color: var(--error);
 }
 
-.status-approved {
+.status-approved,
+.status-accepted {
   border-color: var(--success);
   color: var(--success);
 }

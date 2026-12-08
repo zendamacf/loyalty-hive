@@ -44,12 +44,33 @@ describe("[Component] SharesPage", () => {
     if (!row) throw new Error("Row not found");
     expect(within(row).getByText("owner@example.com")).toBeDefined();
     expect(within(row).getByText("Account")).toBeDefined();
+    expect(within(row).getByText("accepted")).toBeDefined();
     const cardRow = screen.getByText("friend@example.com").closest("tr");
     if (!cardRow) throw new Error("Row not found");
     expect(within(cardRow).getByText("Individual")).toBeDefined();
   });
 
-  it("filters by type", async () => {
+  it("shows a pending invite without the recipient", async () => {
+    mockFetch(() =>
+      jsonResponse(
+        shareList([
+          adminShare({
+            id: "invite-1",
+            status: "pending",
+            recipientEmail: null,
+          }),
+        ]),
+      ),
+    );
+    render(<SharesPage onUnauthorized={mock()} />);
+
+    const row = (await screen.findByText("—")).closest("tr");
+    if (!row) throw new Error("Row not found");
+    expect(within(row).getByText("owner@example.com")).toBeDefined();
+    expect(within(row).getByText("pending")).toBeDefined();
+  });
+
+  it("filters by type and status", async () => {
     const fetch = mockFetch(() => jsonResponse(shareList([adminShare()])));
     render(<SharesPage onUnauthorized={mock()} />);
     await screen.findByText("friend@example.com");
@@ -63,6 +84,19 @@ describe("[Component] SharesPage", () => {
         { limit: String(PAGE_SIZE), offset: "0" },
         { limit: String(PAGE_SIZE), offset: "0", scope: "account" },
       ]);
+    });
+
+    fireEvent.change(screen.getByLabelText("Status"), {
+      target: { value: "pending" },
+    });
+
+    await waitFor(() => {
+      expect(requestedQueries(fetch).at(-1)).toEqual({
+        limit: String(PAGE_SIZE),
+        offset: "0",
+        scope: "account",
+        status: "pending",
+      });
     });
   });
 
