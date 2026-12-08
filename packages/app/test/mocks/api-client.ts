@@ -6,6 +6,7 @@ import type {
   GetApiV1BrandsResponse,
   GetApiV1CardsByIdResponse,
   GetApiV1CardsResponse,
+  GetApiV1SharesIncomingInvitesResponse,
   GetApiV1SharesIncomingResponse,
   GetApiV1SharesOutgoingResponse,
   PatchApiV1CardsByIdResponse,
@@ -288,6 +289,23 @@ export const getApiV1SharesIncomingMock = mock(
     resolveApiMock({ data: [] }, options),
 );
 
+export const getApiV1SharesIncomingInvitesMock = mock(
+  (
+    options?: SdkOptions,
+  ): Promise<ApiMockResult<GetApiV1SharesIncomingInvitesResponse>> =>
+    resolveApiMock({ data: [] }, options),
+);
+
+export const postApiV1SharesInvitesByIdAcceptMock = mock(
+  (options?: SdkOptions): Promise<ApiMockResult<null>> =>
+    resolveApiMock({ data: null }, options),
+);
+
+export const postApiV1SharesInvitesByIdDeclineMock = mock(
+  (options?: SdkOptions): Promise<ApiMockResult<null>> =>
+    resolveApiMock({ data: null }, options),
+);
+
 export const deleteApiV1SharesInvitesByIdMock = mock(
   (options?: SdkOptions): Promise<ApiMockResult<null>> =>
     resolveApiMock({ data: null }, options),
@@ -320,6 +338,9 @@ const sdkMocks = {
   postApiV1SharesAccept: postApiV1SharesAcceptMock,
   getApiV1SharesOutgoing: getApiV1SharesOutgoingMock,
   getApiV1SharesIncoming: getApiV1SharesIncomingMock,
+  getApiV1SharesIncomingInvites: getApiV1SharesIncomingInvitesMock,
+  postApiV1SharesInvitesByIdAccept: postApiV1SharesInvitesByIdAcceptMock,
+  postApiV1SharesInvitesByIdDecline: postApiV1SharesInvitesByIdDeclineMock,
   deleteApiV1SharesInvitesById: deleteApiV1SharesInvitesByIdMock,
   deleteApiV1SharesById: deleteApiV1SharesByIdMock,
 };

@@ -23,6 +23,7 @@ import {
 } from "@/lib/analytics";
 import {
   getApiV1CardsQueryKey,
+  getApiV1SharesIncomingInvitesQueryKey,
   type PostApiV1SharesPreviewResponse,
   postApiV1SharesAccept,
   postApiV1SharesPreview,
@@ -131,8 +132,15 @@ export const AcceptShareScreen = () => {
       setState(failed("accept", undefined, err));
       return;
     }
-    void trackAppEvent(AnalyticsEvents.SHARE_ACCEPT, { scope: invite.scope });
-    await queryClient.invalidateQueries({ queryKey: getApiV1CardsQueryKey() });
+    void trackAppEvent(AnalyticsEvents.SHARE_ACCEPT, {
+      scope: invite.scope,
+      source: "email",
+    });
+    await Promise.all(
+      [getApiV1CardsQueryKey(), getApiV1SharesIncomingInvitesQueryKey()].map(
+        (queryKey) => queryClient.invalidateQueries({ queryKey }),
+      ),
+    );
     router.replace(Routes.CARDS);
   };
 

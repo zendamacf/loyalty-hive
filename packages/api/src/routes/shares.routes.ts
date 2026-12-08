@@ -5,12 +5,15 @@ import z from "zod";
 import {
   acceptShareInvite,
   createShareInvite,
+  declineShareInvite,
   findShareInviteForRecipient,
+  listIncomingShareInvites,
 } from "../common/card-sharing.js";
 import { SHARE_LIMITS } from "../common/constants.js";
 import {
   INVALID_SHARE_LINK_MESSAGE,
   SHARE_FOR_OTHER_ACCOUNT_MESSAGE,
+  SHARE_INVITE_EXPIRED_MESSAGE,
   SHARE_INVITE_SENT_MESSAGE,
   SHARE_LINK_EXPIRED_MESSAGE,
 } from "../common/error.js";
@@ -94,7 +97,7 @@ const app = new Hono<{ Variables: ContextVariables }>()
     "/",
     shareCreateIpRateLimit,
     describeRoute({
-      description: `Invite another account to see one card (\`scope: card\`) or all your cards, also cards you add later (\`scope: account\`). The response is the same whether or not an account has the email (no user enumeration). Only existing, verified accounts get an email. Limits: ${SHARE_LIMITS.maxPendingInvites} pending invites, ${SHARE_LIMITS.maxInvitesPerDay} invites in 24 hours, ${SHARE_LIMITS.maxRecipients} recipients for each card or account, and 1 email to the same recipient in 24 hours.`,
+      description: `Invite another account to see one card (\`scope: card\`) or all your cards, also cards you add later (\`scope: account\`). The response is the same whether or not an account has the email (no user enumeration). Only existing, verified accounts get an email, at most ${SHARE_LIMITS.maxEmailsPerRecipientPerDay} in 24 hours for each recipient. The recipient also sees the invite in \`GET /shares/incoming/invites\`. Limits: ${SHARE_LIMITS.maxPendingInvites} pending invites, ${SHARE_LIMITS.maxInvitesPerDay} invites in 24 hours, and ${SHARE_LIMITS.maxRecipients} recipients for each card or account.`,
       security: [{ bearerAuth: [] }],
       responses: {
         202: jsonResponse(
@@ -173,6 +176,31 @@ const app = new Hono<{ Variables: ContextVariables }>()
     }),
     async (c) => c.json(await listShares("incoming", c.get("userId"))),
   )
+  .get(
+    "/incoming/invites",
+    describeRoute({
+      description:
+        "Pending invites to your email from other accounts, also invites whose email was not sent. Accept or decline them with `POST /shares/invites/{id}/accept` and `POST /shares/invites/{id}/decline`. `email` is the owner's email.",
+      security: [{ bearerAuth: [] }],
+      responses: {
+        200: jsonResponse("Successful response", z.array(shareInviteSchema)),
+        401: errorResponse("Unauthorized"),
+      },
+    }),
+    async (c) => {
+      const invites = await listIncomingShareInvites(c.get("userId"));
+      return c.json(
+        invites.map((invite) => ({
+          id: invite.id,
+          scope: invite.scope,
+          cardId: invite.cardId,
+          email: invite.ownerEmail,
+          createdAt: invite.createdAt.toISOString(),
+          expiresAt: invite.expiresAt.toISOString(),
+        })),
+      );
+    },
+  )
   .post(
     "/preview",
     describeRoute({
@@ -187,7 +215,9 @@ const app = new Hono<{ Variables: ContextVariables }>()
     validator("json", tokenBodySchema),
     async (c) => {
       const { token } = c.req.valid("json");
-      const found = await findShareInviteForRecipient(c.get("userId"), token);
+      const found = await findShareInviteForRecipient(c.get("userId"), {
+        token,
+      });
       if (!found.ok) {
         const [status, error] = inviteLookupErrors[found.reason];
         return c.json({ error }, status);
@@ -213,10 +243,57 @@ const app = new Hono<{ Variables: ContextVariables }>()
     validator("json", tokenBodySchema),
     async (c) => {
       const { token } = c.req.valid("json");
-      const result = await acceptShareInvite(c.get("userId"), token);
+      const result = await acceptShareInvite(c.get("userId"), { token });
       if (!result.ok) {
         const [status, error] = inviteLookupErrors[result.reason];
         return c.json({ error }, status);
+      }
+      return c.body(null, 204);
+    },
+  )
+  .post(
+    "/invites/:id/accept",
+    describeRoute({
+      description:
+        "Accept a pending invite to your email, from `GET /shares/incoming/invites`.",
+      security: [{ bearerAuth: [] }],
+      responses: {
+        204: noContentResponse("Invite accepted"),
+        400: validationErrorResponse(),
+        401: errorResponse("Unauthorized"),
+        404: errorResponse("Invite not found"),
+        410: errorResponse(SHARE_INVITE_EXPIRED_MESSAGE),
+      },
+    }),
+    validator("param", idParamSchema),
+    async (c) => {
+      const { id } = c.req.valid("param");
+      const result = await acceptShareInvite(c.get("userId"), { id });
+      if (result.ok) return c.body(null, 204);
+      // An invite to another email is "not found": do not show that it exists.
+      return result.reason === "expired"
+        ? c.json({ error: SHARE_INVITE_EXPIRED_MESSAGE }, 410)
+        : c.json({ error: "Invite not found" }, 404);
+    },
+  )
+  .post(
+    "/invites/:id/decline",
+    describeRoute({
+      description:
+        "Decline a pending invite to your email, from `GET /shares/incoming/invites`. The invite is cancelled.",
+      security: [{ bearerAuth: [] }],
+      responses: {
+        204: noContentResponse("Invite declined"),
+        400: validationErrorResponse(),
+        401: errorResponse("Unauthorized"),
+        404: errorResponse("Invite not found"),
+      },
+    }),
+    validator("param", idParamSchema),
+    async (c) => {
+      const { id } = c.req.valid("param");
+      if (!(await declineShareInvite(c.get("userId"), id))) {
+        return c.json({ error: "Invite not found" }, 404);
       }
       return c.body(null, 204);
     },

@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { DeleteApiV1AuthMeData, DeleteApiV1AuthMeErrors, DeleteApiV1AuthMeResponses, DeleteApiV1CardsByIdData, DeleteApiV1CardsByIdErrors, DeleteApiV1CardsByIdResponses, DeleteApiV1SharesByIdData, DeleteApiV1SharesByIdErrors, DeleteApiV1SharesByIdResponses, DeleteApiV1SharesInvitesByIdData, DeleteApiV1SharesInvitesByIdErrors, DeleteApiV1SharesInvitesByIdResponses, GetApiV1AuthMeData, GetApiV1AuthMeErrors, GetApiV1AuthMeResponses, GetApiV1BrandsData, GetApiV1BrandsErrors, GetApiV1BrandsResponses, GetApiV1CardsByIdData, GetApiV1CardsByIdErrors, GetApiV1CardsByIdResponses, GetApiV1CardsData, GetApiV1CardsErrors, GetApiV1CardsResponses, GetApiV1SharesIncomingData, GetApiV1SharesIncomingErrors, GetApiV1SharesIncomingResponses, GetApiV1SharesOutgoingData, GetApiV1SharesOutgoingErrors, GetApiV1SharesOutgoingResponses, PatchApiV1CardsByIdData, PatchApiV1CardsByIdErrors, PatchApiV1CardsByIdResponses, PostApiV1AuthForgotPasswordData, PostApiV1AuthForgotPasswordErrors, PostApiV1AuthForgotPasswordResponses, PostApiV1AuthLoginData, PostApiV1AuthLoginErrors, PostApiV1AuthLoginResponses, PostApiV1AuthResendVerificationData, PostApiV1AuthResendVerificationErrors, PostApiV1AuthResendVerificationResponses, PostApiV1AuthResetPasswordData, PostApiV1AuthResetPasswordErrors, PostApiV1AuthResetPasswordResponses, PostApiV1AuthSignupData, PostApiV1AuthSignupErrors, PostApiV1AuthSignupResponses, PostApiV1AuthVerifyEmailData, PostApiV1AuthVerifyEmailErrors, PostApiV1AuthVerifyEmailResponses, PostApiV1BrandRequestsData, PostApiV1BrandRequestsErrors, PostApiV1BrandRequestsResponses, PostApiV1CardsByIdViewData, PostApiV1CardsByIdViewErrors, PostApiV1CardsByIdViewResponses, PostApiV1CardsData, PostApiV1CardsErrors, PostApiV1CardsResponses, PostApiV1SharesAcceptData, PostApiV1SharesAcceptErrors, PostApiV1SharesAcceptResponses, PostApiV1SharesData, PostApiV1SharesErrors, PostApiV1SharesPreviewData, PostApiV1SharesPreviewErrors, PostApiV1SharesPreviewResponses, PostApiV1SharesResponses } from './types.gen';
+import type { DeleteApiV1AuthMeData, DeleteApiV1AuthMeErrors, DeleteApiV1AuthMeResponses, DeleteApiV1CardsByIdData, DeleteApiV1CardsByIdErrors, DeleteApiV1CardsByIdResponses, DeleteApiV1SharesByIdData, DeleteApiV1SharesByIdErrors, DeleteApiV1SharesByIdResponses, DeleteApiV1SharesInvitesByIdData, DeleteApiV1SharesInvitesByIdErrors, DeleteApiV1SharesInvitesByIdResponses, GetApiV1AuthMeData, GetApiV1AuthMeErrors, GetApiV1AuthMeResponses, GetApiV1BrandsData, GetApiV1BrandsErrors, GetApiV1BrandsResponses, GetApiV1CardsByIdData, GetApiV1CardsByIdErrors, GetApiV1CardsByIdResponses, GetApiV1CardsData, GetApiV1CardsErrors, GetApiV1CardsResponses, GetApiV1SharesIncomingData, GetApiV1SharesIncomingErrors, GetApiV1SharesIncomingInvitesData, GetApiV1SharesIncomingInvitesErrors, GetApiV1SharesIncomingInvitesResponses, GetApiV1SharesIncomingResponses, GetApiV1SharesOutgoingData, GetApiV1SharesOutgoingErrors, GetApiV1SharesOutgoingResponses, PatchApiV1CardsByIdData, PatchApiV1CardsByIdErrors, PatchApiV1CardsByIdResponses, PostApiV1AuthForgotPasswordData, PostApiV1AuthForgotPasswordErrors, PostApiV1AuthForgotPasswordResponses, PostApiV1AuthLoginData, PostApiV1AuthLoginErrors, PostApiV1AuthLoginResponses, PostApiV1AuthResendVerificationData, PostApiV1AuthResendVerificationErrors, PostApiV1AuthResendVerificationResponses, PostApiV1AuthResetPasswordData, PostApiV1AuthResetPasswordErrors, PostApiV1AuthResetPasswordResponses, PostApiV1AuthSignupData, PostApiV1AuthSignupErrors, PostApiV1AuthSignupResponses, PostApiV1AuthVerifyEmailData, PostApiV1AuthVerifyEmailErrors, PostApiV1AuthVerifyEmailResponses, PostApiV1BrandRequestsData, PostApiV1BrandRequestsErrors, PostApiV1BrandRequestsResponses, PostApiV1CardsByIdViewData, PostApiV1CardsByIdViewErrors, PostApiV1CardsByIdViewResponses, PostApiV1CardsData, PostApiV1CardsErrors, PostApiV1CardsResponses, PostApiV1SharesAcceptData, PostApiV1SharesAcceptErrors, PostApiV1SharesAcceptResponses, PostApiV1SharesData, PostApiV1SharesErrors, PostApiV1SharesInvitesByIdAcceptData, PostApiV1SharesInvitesByIdAcceptErrors, PostApiV1SharesInvitesByIdAcceptResponses, PostApiV1SharesInvitesByIdDeclineData, PostApiV1SharesInvitesByIdDeclineErrors, PostApiV1SharesInvitesByIdDeclineResponses, PostApiV1SharesPreviewData, PostApiV1SharesPreviewErrors, PostApiV1SharesPreviewResponses, PostApiV1SharesResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -203,7 +203,7 @@ export const postApiV1CardsByIdView = <ThrowOnError extends boolean = false>(opt
 });
 
 /**
- * Invite another account to see one card (`scope: card`) or all your cards, also cards you add later (`scope: account`). The response is the same whether or not an account has the email (no user enumeration). Only existing, verified accounts get an email. Limits: 10 pending invites, 20 invites in 24 hours, 10 recipients for each card or account, and 1 email to the same recipient in 24 hours.
+ * Invite another account to see one card (`scope: card`) or all your cards, also cards you add later (`scope: account`). The response is the same whether or not an account has the email (no user enumeration). Only existing, verified accounts get an email, at most 5 in 24 hours for each recipient. The recipient also sees the invite in `GET /shares/incoming/invites`. Limits: 10 pending invites, 20 invites in 24 hours, and 10 recipients for each card or account.
  */
 export const postApiV1Shares = <ThrowOnError extends boolean = false>(options: Options<PostApiV1SharesData, ThrowOnError>): RequestResult<PostApiV1SharesResponses, PostApiV1SharesErrors, ThrowOnError> => (options.client ?? client).post<PostApiV1SharesResponses, PostApiV1SharesErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
@@ -234,6 +234,15 @@ export const getApiV1SharesIncoming = <ThrowOnError extends boolean = false>(opt
 });
 
 /**
+ * Pending invites to your email from other accounts, also invites whose email was not sent. Accept or decline them with `POST /shares/invites/{id}/accept` and `POST /shares/invites/{id}/decline`. `email` is the owner's email.
+ */
+export const getApiV1SharesIncomingInvites = <ThrowOnError extends boolean = false>(options?: Options<GetApiV1SharesIncomingInvitesData, ThrowOnError>): RequestResult<GetApiV1SharesIncomingInvitesResponses, GetApiV1SharesIncomingInvitesErrors, ThrowOnError> => (options?.client ?? client).get<GetApiV1SharesIncomingInvitesResponses, GetApiV1SharesIncomingInvitesErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/shares/incoming/invites',
+    ...options
+});
+
+/**
  * Show an invite from the emailed link before you accept it. You must be logged in with the invited email.
  */
 export const postApiV1SharesPreview = <ThrowOnError extends boolean = false>(options: Options<PostApiV1SharesPreviewData, ThrowOnError>): RequestResult<PostApiV1SharesPreviewResponses, PostApiV1SharesPreviewErrors, ThrowOnError> => (options.client ?? client).post<PostApiV1SharesPreviewResponses, PostApiV1SharesPreviewErrors, ThrowOnError>({
@@ -257,6 +266,24 @@ export const postApiV1SharesAccept = <ThrowOnError extends boolean = false>(opti
         'Content-Type': 'application/json',
         ...options.headers
     }
+});
+
+/**
+ * Accept a pending invite to your email, from `GET /shares/incoming/invites`.
+ */
+export const postApiV1SharesInvitesByIdAccept = <ThrowOnError extends boolean = false>(options: Options<PostApiV1SharesInvitesByIdAcceptData, ThrowOnError>): RequestResult<PostApiV1SharesInvitesByIdAcceptResponses, PostApiV1SharesInvitesByIdAcceptErrors, ThrowOnError> => (options.client ?? client).post<PostApiV1SharesInvitesByIdAcceptResponses, PostApiV1SharesInvitesByIdAcceptErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/shares/invites/{id}/accept',
+    ...options
+});
+
+/**
+ * Decline a pending invite to your email, from `GET /shares/incoming/invites`. The invite is cancelled.
+ */
+export const postApiV1SharesInvitesByIdDecline = <ThrowOnError extends boolean = false>(options: Options<PostApiV1SharesInvitesByIdDeclineData, ThrowOnError>): RequestResult<PostApiV1SharesInvitesByIdDeclineResponses, PostApiV1SharesInvitesByIdDeclineErrors, ThrowOnError> => (options.client ?? client).post<PostApiV1SharesInvitesByIdDeclineResponses, PostApiV1SharesInvitesByIdDeclineErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/shares/invites/{id}/decline',
+    ...options
 });
 
 /**

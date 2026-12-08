@@ -130,7 +130,7 @@ beforeEach(async () => {
   await db.delete(shareInvites).where(inArray(shareInvites.ownerId, ids));
   await db.delete(cardShares).where(inArray(cardShares.ownerId, ids));
   await db.delete(cards).where(inArray(cards.userId, ids));
-  await db.update(users).set({ deletedAt: null }).where(eq(users.id, OWNER_ID));
+  await db.update(users).set({ deletedAt: null }).where(inArray(users.id, ids));
   await db.insert(cards).values([
     { id: CARD_A, userId: OWNER_ID, cardNumber: "card-a", label: "A" },
     { id: CARD_B, userId: OWNER_ID, cardNumber: "card-b", label: "B" },
@@ -205,13 +205,13 @@ describe("POST /shares", () => {
     });
   });
 
-  it("sends 1 email from an owner to a recipient in 24 hours", async () => {
+  it("sends an email for each new invite from the same owner to a recipient", async () => {
     await seedInvite({ emailedAt: new Date(Date.now() - 60_000) });
 
     await invite({ scope: "card", cardId: CARD_B, email: RECIPIENT_EMAIL });
 
     const [row] = (await ownerInvites()).filter((r) => r.cardId === CARD_B);
-    expect(row?.emailedAt).toBeNull();
+    expect(row?.emailedAt).toBeInstanceOf(Date);
   });
 
   it("sends at most the daily maximum of emails to one recipient from all owners", async () => {
@@ -454,6 +454,118 @@ describe("preview and accept", () => {
       token: TOKEN,
     });
     expect(accept.status).toBe(410);
+  });
+});
+
+describe("invites in the app", () => {
+  type IncomingInvite = {
+    id: string;
+    scope: string;
+    cardId: string | null;
+    email: string;
+  };
+
+  async function incomingInvites(token = recipientToken) {
+    const response = await request("GET", "/shares/incoming/invites", token);
+    expect(response.status).toBe(200);
+    return (await response.json()) as IncomingInvite[];
+  }
+
+  it("lists pending invites to the recipient, also invites with no email", async () => {
+    const emailed = await seedInvite({ emailedAt: new Date() });
+    const notEmailed = await seedInvite({ cardId: CARD_B, emailedAt: null });
+    await seedInvite({ scope: "account", cardId: null, status: "cancelled" });
+    await seedInvite({
+      scope: "account",
+      cardId: null,
+      expiresAt: new Date(Date.now() - 1000),
+    });
+    await seedInvite({ recipientEmail: OTHER_EMAIL });
+
+    const list = await incomingInvites();
+
+    expect(list.map((i) => i.id).sort()).toEqual(
+      [emailed?.id, notEmailed?.id].sort(),
+    );
+    expect(list[0]).toMatchObject({ scope: "card", email: OWNER_EMAIL });
+    expect(await incomingInvites(otherToken)).toHaveLength(1);
+    expect(await incomingInvites(ownerToken)).toHaveLength(0);
+  });
+
+  it("hides invites from deleted accounts and for deleted cards", async () => {
+    await seedInvite();
+    await seedInvite({ ownerId: OTHER_ID, cardId: OTHER_CARD });
+    await db
+      .update(cards)
+      .set({ deletedAt: new Date() })
+      .where(eq(cards.id, CARD_A));
+    await db
+      .update(users)
+      .set({ deletedAt: new Date() })
+      .where(eq(users.id, OTHER_ID));
+    expect(await incomingInvites()).toHaveLength(0);
+  });
+
+  it("accepts an invite by id one time", async () => {
+    const row = await seedInvite({ emailedAt: null });
+
+    const accept = await request(
+      "POST",
+      `/shares/invites/${row?.id}/accept`,
+      recipientToken,
+    );
+    expect(accept.status).toBe(204);
+    const again = await request(
+      "POST",
+      `/shares/invites/${row?.id}/accept`,
+      recipientToken,
+    );
+    expect(again.status).toBe(410);
+
+    expect(await incomingInvites()).toHaveLength(0);
+    const list = await recipientCards();
+    expect(list.map((c) => c.id)).toEqual([CARD_A]);
+  });
+
+  it("declines an invite, so the owner no longer sees it as pending", async () => {
+    const row = await seedInvite({ tokenHash: hashShareToken(TOKEN) });
+
+    const decline = await request(
+      "POST",
+      `/shares/invites/${row?.id}/decline`,
+      recipientToken,
+    );
+    expect(decline.status).toBe(204);
+
+    expect(await incomingInvites()).toHaveLength(0);
+    const [updated] = await ownerInvites();
+    expect(updated?.status).toBe("cancelled");
+    const accept = await request("POST", "/shares/accept", recipientToken, {
+      token: TOKEN,
+    });
+    expect(accept.status).toBe(410);
+  });
+
+  it("returns 404 for an invite to another email, or no invite", async () => {
+    const row = await seedInvite();
+    const missing = crypto.randomUUID();
+
+    for (const [token, id] of [
+      [otherToken, row?.id],
+      [ownerToken, row?.id],
+      [recipientToken, missing],
+    ] as const) {
+      for (const action of ["accept", "decline"]) {
+        const response = await request(
+          "POST",
+          `/shares/invites/${id}/${action}`,
+          token,
+        );
+        expect(response.status).toBe(404);
+      }
+    }
+    const [unchanged] = await ownerInvites();
+    expect(unchanged?.status).toBe("pending");
   });
 });
 

@@ -6,8 +6,11 @@ import {
   deleteApiV1SharesByIdMock,
   deleteApiV1SharesInvitesByIdMock,
   getApiV1CardsMock,
+  getApiV1SharesIncomingInvitesMock,
   getApiV1SharesIncomingMock,
   getApiV1SharesOutgoingMock,
+  postApiV1SharesInvitesByIdAcceptMock,
+  postApiV1SharesInvitesByIdDeclineMock,
 } from "../../test/mocks/api-client";
 import { getReactNativeAlertMocks } from "../../test/mocks/react-native-globals";
 import { press, renderWithProviders } from "../../test/render";
@@ -18,6 +21,7 @@ const alertMock = getReactNativeAlertMocks().alert;
 const defaults = {
   outgoing: getApiV1SharesOutgoingMock.getMockImplementation(),
   incoming: getApiV1SharesIncomingMock.getMockImplementation(),
+  incomingInvites: getApiV1SharesIncomingInvitesMock.getMockImplementation(),
   cards: getApiV1CardsMock.getMockImplementation(),
 };
 
@@ -45,6 +49,8 @@ describe("[Integration] SharingScreen", () => {
     alertMock.mockClear();
     deleteApiV1SharesByIdMock.mockClear();
     deleteApiV1SharesInvitesByIdMock.mockClear();
+    postApiV1SharesInvitesByIdAcceptMock.mockClear();
+    postApiV1SharesInvitesByIdDeclineMock.mockClear();
     getApiV1CardsMock.mockImplementation(() =>
       Promise.resolve(defaultCardsResponse),
     );
@@ -71,6 +77,10 @@ describe("[Integration] SharingScreen", () => {
       getApiV1SharesOutgoingMock.mockImplementation(defaults.outgoing);
     if (defaults.incoming)
       getApiV1SharesIncomingMock.mockImplementation(defaults.incoming);
+    if (defaults.incomingInvites)
+      getApiV1SharesIncomingInvitesMock.mockImplementation(
+        defaults.incomingInvites,
+      );
     if (defaults.cards) getApiV1CardsMock.mockImplementation(defaults.cards);
   });
 
@@ -137,6 +147,88 @@ describe("[Integration] SharingScreen", () => {
 
     expect(alertMock).toHaveBeenCalledTimes(1);
     expect(deleteApiV1SharesByIdMock).not.toHaveBeenCalled();
+  });
+
+  it("hides the invites section when there are no invites", async () => {
+    const { findByText, queryByText } = await renderWithProviders(
+      <SharingScreen />,
+    );
+
+    expect(await findByText("friend@example.com")).toBeTruthy();
+    expect(queryByText("Invites for you")).toBeNull();
+  });
+
+  describe("invites for you", () => {
+    beforeEach(() => {
+      getApiV1SharesIncomingInvitesMock.mockImplementation(() =>
+        Promise.resolve({
+          data: [
+            {
+              ...share("i2", "sender@example.com", null),
+              expiresAt: "2026-12-01T00:00:00.000Z",
+            },
+          ],
+        }),
+      );
+    });
+
+    it("lists invites to accept", async () => {
+      const { findByText, getAllByText } = await renderWithProviders(
+        <SharingScreen />,
+      );
+
+      expect(await findByText("Invites for you")).toBeTruthy();
+      expect(getAllByText("sender@example.com")).toHaveLength(1);
+    });
+
+    it("accepts an invite without a confirm", async () => {
+      const { findByLabelText } = await renderWithProviders(<SharingScreen />);
+
+      await press(await findByLabelText("Accept, sender@example.com"));
+
+      expect(alertMock).not.toHaveBeenCalled();
+      await waitFor(() => {
+        expect(postApiV1SharesInvitesByIdAcceptMock).toHaveBeenCalledWith(
+          expect.objectContaining({ path: { id: "i2" } }),
+        );
+      });
+    });
+
+    it("disables Accept while the accept runs", async () => {
+      let finish: (() => void) | undefined;
+      postApiV1SharesInvitesByIdAcceptMock.mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finish = () => resolve({ data: null });
+          }),
+      );
+      const { findByLabelText, getByLabelText } = await renderWithProviders(
+        <SharingScreen />,
+      );
+
+      await press(await findByLabelText("Accept, sender@example.com"));
+
+      // The Pressable mock drops onPress when disabled (see Button tests).
+      const accept = getByLabelText("Accept, sender@example.com");
+      expect(accept.props.disabled).toBe(true);
+      expect(accept.props.accessibilityState?.disabled).toBe(true);
+      await act(async () => finish?.());
+    });
+
+    it("declines an invite after confirm", async () => {
+      const { findByLabelText } = await renderWithProviders(<SharingScreen />);
+
+      await press(await findByLabelText("Decline, sender@example.com"));
+      expect(alertMock.mock.calls.at(-1)?.[0]).toBe("Decline invite?");
+      expect(postApiV1SharesInvitesByIdDeclineMock).not.toHaveBeenCalled();
+      await confirmLastAlert();
+
+      await waitFor(() => {
+        expect(postApiV1SharesInvitesByIdDeclineMock).toHaveBeenCalledWith(
+          expect.objectContaining({ path: { id: "i2" } }),
+        );
+      });
+    });
   });
 
   it("opens the share sheet for all cards", async () => {
