@@ -10,6 +10,11 @@ export function clearAppStateMocks(): void {
   removeAppStateListenerMock.mockClear();
 }
 
+/** The app is in the foreground at the start of every test (see `test/setup.ts`). */
+export function resetAppState(): void {
+  appStateMock.currentState = "active";
+}
+
 export function emitAppStateChange(state: string): void {
   appStateMock.currentState = state;
   const handler = appStateHandlers.get("change");

@@ -1,4 +1,4 @@
-import { mock } from "bun:test";
+import { afterEach, mock } from "bun:test";
 import React from "react";
 
 Object.assign(globalThis, { __DEV__: true });
@@ -16,10 +16,14 @@ import {
   navigationFocusMocks,
 } from "./mocks/navigation-focus";
 import "./mocks/react-native-actions-sheet";
-import { appStateMock } from "./mocks/react-native-app-state";
+import { appStateMock, resetAppState } from "./mocks/react-native-app-state";
 import "./mocks/react-native-gesture-reanimated";
 import "./mocks/react-native-legal";
 import "./mocks/sentry";
+
+// Test files share the mocked AppState. One that leaves the app in the
+// background must not change how the next file's screens behave.
+afterEach(resetAppState);
 
 const asyncStorage = new Map<string, string>();
 
