@@ -3,22 +3,13 @@ import { Hono } from "hono";
 import { validator } from "hono-openapi";
 import z from "zod";
 
+import { adminPageQuerySchema } from "../../common/validation.js";
 import { db } from "../../db/client.js";
 import { brandRequests, users } from "../../db/schema.js";
 import type { AdminEnv } from "../../middleware/admin-auth.middleware.js";
 
-export const ADMIN_BRAND_REQUESTS_DEFAULT_LIMIT = 50;
-export const ADMIN_BRAND_REQUESTS_MAX_LIMIT = 100;
-
-const listQuerySchema = z.object({
+const listQuerySchema = adminPageQuerySchema.extend({
   status: z.enum(["pending", "approved", "rejected"]).optional(),
-  limit: z.coerce
-    .number()
-    .int()
-    .min(1)
-    .max(ADMIN_BRAND_REQUESTS_MAX_LIMIT)
-    .default(ADMIN_BRAND_REQUESTS_DEFAULT_LIMIT),
-  offset: z.coerce.number().int().min(0).default(0),
 });
 
 const app = new Hono<AdminEnv>().get(

@@ -1,8 +1,6 @@
 import { Hono } from "hono";
-import { bodyLimit } from "hono/body-limit";
 
 import { ADMIN_SESSION_COOKIE_PATH } from "../../common/constants.js";
-import { PayloadTooLarge } from "../../common/error.js";
 import {
   type AdminEnv,
   requireAdmin,
@@ -19,9 +17,6 @@ export const ADMIN_PUBLIC_PATHS: ReadonlySet<string> = new Set([
   `${ADMIN_SESSION_COOKIE_PATH}/auth/logout`,
 ]);
 
-/** Admin API bodies are small. A larger body is rejected before it is parsed. */
-export const ADMIN_MAX_BODY_BYTES = 16 * 1024;
-
 /**
  * Admin panel API at `/api/v1/admin`. Not in the OpenAPI docs.
  *
@@ -35,14 +30,6 @@ const app = new Hono<AdminEnv>()
     // Admin data must not stay in the browser cache.
     c.header("Cache-Control", "no-store");
   })
-  .use(
-    bodyLimit({
-      maxSize: ADMIN_MAX_BODY_BYTES,
-      onError: () => {
-        throw PayloadTooLarge("Request body is too large");
-      },
-    }),
-  )
   .use((c, next) =>
     ADMIN_PUBLIC_PATHS.has(c.req.path) ? next() : requireAdmin(c, next),
   )

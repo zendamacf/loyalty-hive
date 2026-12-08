@@ -6,9 +6,10 @@ import { db } from "../db/client.js";
 import { adminUsers, lower } from "../db/schema.js";
 import { BCRYPT_COST } from "./constants.js";
 import { signupPasswordSchema } from "./password-policy.js";
+import { emailSchema } from "./validation.js";
 
 const createAdminUserSchema = z.object({
-  email: z.string().trim().toLowerCase().pipe(z.email()),
+  email: emailSchema,
   password: signupPasswordSchema,
 });
 

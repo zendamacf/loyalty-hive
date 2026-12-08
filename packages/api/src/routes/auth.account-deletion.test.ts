@@ -15,7 +15,7 @@ import {
   ACCOUNT_PENDING_DELETION_EMAIL_MESSAGE,
   INCORRECT_PASSWORD_MESSAGE,
 } from "../common/error";
-import { hashResetToken } from "../common/password-reset";
+import { hashToken } from "../common/tokens";
 import { db } from "../db/client";
 import { brandRequests, cards, users } from "../db/schema";
 
@@ -169,7 +169,7 @@ describe("DELETE /auth/me", () => {
     await db
       .update(users)
       .set({
-        passwordResetTokenHash: hashResetToken("late-token"),
+        passwordResetTokenHash: hashToken("late-token"),
         passwordResetExpiresAt: new Date(Date.now() + 60_000),
       })
       .where(eq(users.id, USER_ID));

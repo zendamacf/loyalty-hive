@@ -30,7 +30,8 @@ export const sentryMiddleware: MiddlewareHandler<{
     request: c.req.raw,
     requestDataOptions: {
       allowedHeaders: ["user-agent"],
-      allowedSearchParams: /(.*)/,
+      // All but `token`: email links have a token in the query string.
+      allowedSearchParams: /^(?!token$)/i,
     },
   });
   c.set("sentry", scope);

@@ -436,6 +436,14 @@ describe("auth routes", () => {
 
     expect(verifyRes.status).toBe(200);
     expect(await verifyRes.json()).toEqual({ verified: true });
+
+    // Opening the link again is harmless.
+    const againRes = await app.request("/api/v1/auth/verify-email", {
+      method: "POST",
+      headers: apiKeyHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ token }),
+    });
+    expect(againRes.status).toBe(200);
   });
 
   it("returns 400 for an invalid verification token", async () => {

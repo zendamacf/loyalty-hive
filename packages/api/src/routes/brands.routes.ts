@@ -7,6 +7,7 @@ import { logoUrl } from "../common/storage.js";
 import { db } from "../db/client.js";
 import { brands } from "../db/schema.js";
 import {
+  type AuthEnv,
   requireEmailVerified,
   requireUserAuth,
 } from "../middleware/auth.middleware.js";
@@ -20,11 +21,7 @@ export const brandSchema = z.object({
   createdAt: z.string(),
 });
 
-interface ContextVariables {
-  userId: string;
-}
-
-const app = new Hono<{ Variables: ContextVariables }>()
+const app = new Hono<AuthEnv>()
   .use(requireUserAuth)
   .use(requireEmailVerified)
   .get(
@@ -51,14 +48,13 @@ const app = new Hono<{ Variables: ContextVariables }>()
         .orderBy(asc(brands.name));
 
       return c.json(
-        rows.map<z.infer<typeof brandSchema>>((row) => ({
-          ...row,
-          id: row.id,
-          logoUrl: logoUrl(row.logoFile),
-          backgroundColor: row.backgroundColor,
-          defaultView: row.defaultView,
-          createdAt: row.createdAt.toISOString(),
-        })),
+        rows.map<z.infer<typeof brandSchema>>(
+          ({ logoFile, createdAt, ...row }) => ({
+            ...row,
+            logoUrl: logoUrl(logoFile),
+            createdAt: createdAt.toISOString(),
+          }),
+        ),
       );
     },
   );

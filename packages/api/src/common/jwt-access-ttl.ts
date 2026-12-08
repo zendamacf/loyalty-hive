@@ -13,6 +13,7 @@ export const DEFAULT_ADMIN_JWT_TTL = "8h";
 export function parseJwtAccessTtlSeconds(
   raw: string | undefined,
   fallback = DEFAULT_JWT_ACCESS_TTL,
+  envName = "JWT_ACCESS_TTL",
 ): number {
   const value = (raw?.trim() || fallback).trim();
   if (/^\d+$/.test(value)) {
@@ -22,7 +23,7 @@ export function parseJwtAccessTtlSeconds(
   const match = /^(\d+)([smhd])$/.exec(value);
   if (!match) {
     throw new Error(
-      `Invalid JWT_ACCESS_TTL "${value}" (use seconds or a duration like 15m, 24h, 7d)`,
+      `Invalid ${envName} "${value}" (use seconds or a duration like 15m, 24h, 7d)`,
     );
   }
 

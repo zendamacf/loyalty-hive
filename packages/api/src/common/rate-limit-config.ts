@@ -1,14 +1,28 @@
-import {
-  ADMIN_LOGIN_EMAIL_RATE_LIMIT,
-  ADMIN_LOGIN_IP_RATE_LIMIT,
-  AUTH_DELETE_ACCOUNT_RATE_LIMIT,
-  AUTH_FORGOT_PASSWORD_EMAIL_RATE_LIMIT,
-  AUTH_FORGOT_PASSWORD_IP_RATE_LIMIT,
-  AUTH_RESEND_VERIFICATION_EMAIL_RATE_LIMIT,
-  AUTH_RESEND_VERIFICATION_IP_RATE_LIMIT,
-  AUTH_RESET_PASSWORD_IP_RATE_LIMIT,
-  SHARE_CREATE_IP_RATE_LIMIT,
-} from "./constants.js";
+const DEFAULT_WINDOW_MS = 60_000;
+
+/**
+ * Rate limits for each scope. `env` is the start of the env vars that
+ * override the defaults: `RATE_LIMIT_<env>_MAX` and `RATE_LIMIT_<env>_WINDOW_MS`.
+ */
+const RATE_LIMITS = {
+  "auth:login:ip": { env: "AUTH_LOGIN_IP", max: 10 },
+  "auth:login:email": { env: "AUTH_LOGIN_EMAIL", max: 5 },
+  "auth:signup:ip": { env: "AUTH_SIGNUP_IP", max: 5 },
+  "auth:resend-verification:ip": { env: "AUTH_RESEND_VERIFICATION_IP", max: 5 },
+  "auth:resend-verification:email": {
+    env: "AUTH_RESEND_VERIFICATION_EMAIL",
+    max: 3,
+  },
+  "auth:forgot-password:ip": { env: "AUTH_FORGOT_PASSWORD_IP", max: 5 },
+  "auth:forgot-password:email": { env: "AUTH_FORGOT_PASSWORD_EMAIL", max: 3 },
+  "auth:reset-password:ip": { env: "AUTH_RESET_PASSWORD_IP", max: 10 },
+  "auth:delete-account:user": { env: "AUTH_DELETE_ACCOUNT", max: 5 },
+  "admin:login:ip": { env: "ADMIN_LOGIN_IP", max: 5 },
+  "admin:login:email": { env: "ADMIN_LOGIN_EMAIL", max: 5 },
+  "share:create:ip": { env: "SHARE_CREATE_IP", max: 10 },
+} as const;
+
+export type RateLimitScope = keyof typeof RATE_LIMITS;
 
 function parsePositiveInt(name: string, defaultValue: number): number {
   const raw = process.env[name];
@@ -18,122 +32,17 @@ function parsePositiveInt(name: string, defaultValue: number): number {
   return parsed;
 }
 
-export function getAuthLoginIpRateLimit() {
+/** Reads the env vars on each call, so tests can change a limit. */
+export function getRateLimit(scope: RateLimitScope): {
+  max: number;
+  windowMs: number;
+} {
+  const { env, max } = RATE_LIMITS[scope];
   return {
-    max: parsePositiveInt("RATE_LIMIT_AUTH_LOGIN_IP_MAX", 10),
-    windowMs: parsePositiveInt("RATE_LIMIT_AUTH_LOGIN_IP_WINDOW_MS", 60_000),
-  };
-}
-
-export function getAuthLoginEmailRateLimit() {
-  return {
-    max: parsePositiveInt("RATE_LIMIT_AUTH_LOGIN_EMAIL_MAX", 5),
-    windowMs: parsePositiveInt("RATE_LIMIT_AUTH_LOGIN_EMAIL_WINDOW_MS", 60_000),
-  };
-}
-
-export function getAuthSignupIpRateLimit() {
-  return {
-    max: parsePositiveInt("RATE_LIMIT_AUTH_SIGNUP_IP_MAX", 5),
-    windowMs: parsePositiveInt("RATE_LIMIT_AUTH_SIGNUP_IP_WINDOW_MS", 60_000),
-  };
-}
-
-export function getAuthResendVerificationIpRateLimit() {
-  return AUTH_RESEND_VERIFICATION_IP_RATE_LIMIT;
-}
-
-export function getAuthResendVerificationEmailRateLimit() {
-  return AUTH_RESEND_VERIFICATION_EMAIL_RATE_LIMIT;
-}
-
-export function getAuthForgotPasswordIpRateLimit() {
-  return {
-    max: parsePositiveInt(
-      "RATE_LIMIT_AUTH_FORGOT_PASSWORD_IP_MAX",
-      AUTH_FORGOT_PASSWORD_IP_RATE_LIMIT.max,
-    ),
+    max: parsePositiveInt(`RATE_LIMIT_${env}_MAX`, max),
     windowMs: parsePositiveInt(
-      "RATE_LIMIT_AUTH_FORGOT_PASSWORD_IP_WINDOW_MS",
-      AUTH_FORGOT_PASSWORD_IP_RATE_LIMIT.windowMs,
-    ),
-  };
-}
-
-export function getAuthForgotPasswordEmailRateLimit() {
-  return {
-    max: parsePositiveInt(
-      "RATE_LIMIT_AUTH_FORGOT_PASSWORD_EMAIL_MAX",
-      AUTH_FORGOT_PASSWORD_EMAIL_RATE_LIMIT.max,
-    ),
-    windowMs: parsePositiveInt(
-      "RATE_LIMIT_AUTH_FORGOT_PASSWORD_EMAIL_WINDOW_MS",
-      AUTH_FORGOT_PASSWORD_EMAIL_RATE_LIMIT.windowMs,
-    ),
-  };
-}
-
-export function getAuthResetPasswordIpRateLimit() {
-  return {
-    max: parsePositiveInt(
-      "RATE_LIMIT_AUTH_RESET_PASSWORD_IP_MAX",
-      AUTH_RESET_PASSWORD_IP_RATE_LIMIT.max,
-    ),
-    windowMs: parsePositiveInt(
-      "RATE_LIMIT_AUTH_RESET_PASSWORD_IP_WINDOW_MS",
-      AUTH_RESET_PASSWORD_IP_RATE_LIMIT.windowMs,
-    ),
-  };
-}
-
-export function getAuthDeleteAccountRateLimit() {
-  return {
-    max: parsePositiveInt(
-      "RATE_LIMIT_AUTH_DELETE_ACCOUNT_MAX",
-      AUTH_DELETE_ACCOUNT_RATE_LIMIT.max,
-    ),
-    windowMs: parsePositiveInt(
-      "RATE_LIMIT_AUTH_DELETE_ACCOUNT_WINDOW_MS",
-      AUTH_DELETE_ACCOUNT_RATE_LIMIT.windowMs,
-    ),
-  };
-}
-
-export function getAdminLoginIpRateLimit() {
-  return {
-    max: parsePositiveInt(
-      "RATE_LIMIT_ADMIN_LOGIN_IP_MAX",
-      ADMIN_LOGIN_IP_RATE_LIMIT.max,
-    ),
-    windowMs: parsePositiveInt(
-      "RATE_LIMIT_ADMIN_LOGIN_IP_WINDOW_MS",
-      ADMIN_LOGIN_IP_RATE_LIMIT.windowMs,
-    ),
-  };
-}
-
-export function getAdminLoginEmailRateLimit() {
-  return {
-    max: parsePositiveInt(
-      "RATE_LIMIT_ADMIN_LOGIN_EMAIL_MAX",
-      ADMIN_LOGIN_EMAIL_RATE_LIMIT.max,
-    ),
-    windowMs: parsePositiveInt(
-      "RATE_LIMIT_ADMIN_LOGIN_EMAIL_WINDOW_MS",
-      ADMIN_LOGIN_EMAIL_RATE_LIMIT.windowMs,
-    ),
-  };
-}
-
-export function getShareCreateIpRateLimit() {
-  return {
-    max: parsePositiveInt(
-      "RATE_LIMIT_SHARE_CREATE_IP_MAX",
-      SHARE_CREATE_IP_RATE_LIMIT.max,
-    ),
-    windowMs: parsePositiveInt(
-      "RATE_LIMIT_SHARE_CREATE_IP_WINDOW_MS",
-      SHARE_CREATE_IP_RATE_LIMIT.windowMs,
+      `RATE_LIMIT_${env}_WINDOW_MS`,
+      DEFAULT_WINDOW_MS,
     ),
   };
 }

@@ -11,24 +11,15 @@ import { Hono } from "hono";
 import { validator } from "hono-openapi";
 import z from "zod";
 
+import { adminPageQuerySchema } from "../../common/validation.js";
 import { db } from "../../db/client.js";
 import { users } from "../../db/schema.js";
 import type { AdminEnv } from "../../middleware/admin-auth.middleware.js";
 
-export const ADMIN_USERS_DEFAULT_LIMIT = 50;
-export const ADMIN_USERS_MAX_LIMIT = 100;
-
-const listQuerySchema = z.object({
+const listQuerySchema = adminPageQuerySchema.extend({
   search: z.string().trim().max(254).optional(),
   status: z.enum(["active", "pending_deletion"]).optional(),
   verified: z.enum(["true", "false"]).optional(),
-  limit: z.coerce
-    .number()
-    .int()
-    .min(1)
-    .max(ADMIN_USERS_MAX_LIMIT)
-    .default(ADMIN_USERS_DEFAULT_LIMIT),
-  offset: z.coerce.number().int().min(0).default(0),
 });
 
 /** Makes `%`, `_`, and `\` match as normal characters in a LIKE pattern. */

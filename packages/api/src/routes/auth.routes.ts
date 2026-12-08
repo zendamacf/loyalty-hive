@@ -1,4 +1,4 @@
-import { compare as bcryptCompare, hash as bcryptHash } from "bcryptjs";
+import { hash as bcryptHash } from "bcryptjs";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { describeRoute, validator } from "hono-openapi";
@@ -26,6 +26,7 @@ import {
   jsonResponse,
   validationErrorResponse,
 } from "../common/openapi-responses.js";
+import { verifyPassword } from "../common/password-hash.js";
 import {
   loginPasswordSchema,
   signupPasswordSchema,
@@ -34,12 +35,15 @@ import {
   issueAndSendPasswordResetEmail,
   resetPasswordWithToken,
 } from "../common/password-reset.js";
+import { PG_UNIQUE_VIOLATION, pgErrorCode } from "../common/pg-error.js";
+import { emailSchema } from "../common/validation.js";
 import { db } from "../db/client.js";
 import { lower, users } from "../db/schema.js";
 import { requireApiKey } from "../middleware/api-key.middleware.js";
 import {
   type AuthEnv,
   requireUserAuth,
+  USER_UNAUTHORIZED_MESSAGE,
 } from "../middleware/auth.middleware.js";
 import {
   authDeleteAccountRateLimit,
@@ -54,12 +58,12 @@ import {
 } from "../middleware/rate-limit.middleware.js";
 
 const loginBodySchema = z.object({
-  email: z.string().trim().toLowerCase().pipe(z.email()),
+  email: emailSchema,
   password: loginPasswordSchema,
 });
 
 const signupBodySchema = z.object({
-  email: z.string().trim().toLowerCase().pipe(z.email()),
+  email: emailSchema,
   password: signupPasswordSchema,
 });
 
@@ -67,13 +71,8 @@ const verifyEmailBodySchema = z.object({
   token: z.string().min(1),
 });
 
-const resendVerificationBodySchema = z.object({
-  email: z.string().trim().toLowerCase().pipe(z.email()),
-});
-
-const forgotPasswordBodySchema = z.object({
-  email: z.string().trim().toLowerCase().pipe(z.email()),
-});
+/** Body of resend-verification and forgot-password. */
+const emailBodySchema = z.object({ email: emailSchema });
 
 const resetPasswordBodySchema = z.object({
   token: z.string().min(1),
@@ -167,11 +166,8 @@ const app = new Hono<AuthEnv>()
         .from(users)
         .where(eq(lower(users.email), email));
 
-      const valid =
-        user &&
-        (await bcryptCompare(password, user.passwordHash).catch(() => false));
-
-      if (!valid) throw Unauthorized("Invalid email or password");
+      const valid = await verifyPassword(password, user?.passwordHash);
+      if (!user || !valid) throw Unauthorized("Invalid email or password");
 
       // Only a caller with the right password learns the account was deleted.
       if (user.deletedAt) throw Forbidden(ACCOUNT_DELETED_MESSAGE);
@@ -237,7 +233,7 @@ const app = new Hono<AuthEnv>()
 
         return c.json(created, 201);
       } catch (error) {
-        if (pgErrorCode(error) === "23505") {
+        if (pgErrorCode(error) === PG_UNIQUE_VIOLATION) {
           const [existing] = await db
             .select({ deletedAt: users.deletedAt })
             .from(users)
@@ -299,7 +295,7 @@ const app = new Hono<AuthEnv>()
       },
     }),
     validator("header", apiKeyHeaderSchema),
-    validator("json", resendVerificationBodySchema),
+    validator("json", emailBodySchema),
     authResendVerificationEmailRateLimit,
     async (c) => {
       const { email } = c.req.valid("json");
@@ -314,15 +310,16 @@ const app = new Hono<AuthEnv>()
         .from(users)
         .where(eq(lower(users.email), email));
 
+      // Sent in the background, so the response time does not show which emails exist.
       if (user && !user.emailVerifiedAt && !user.deletedAt) {
-        try {
-          await issueAndSendVerificationEmail(user.id, user.email);
-        } catch (error) {
-          console.error(
-            "[auth] Failed to send verification email on resend",
-            error,
-          );
-        }
+        void issueAndSendVerificationEmail(user.id, user.email).catch(
+          (error) => {
+            console.error(
+              "[auth] Failed to send verification email on resend",
+              error,
+            );
+          },
+        );
       }
 
       return c.json({ message: RESEND_VERIFICATION_MESSAGE });
@@ -344,7 +341,7 @@ const app = new Hono<AuthEnv>()
       },
     }),
     validator("header", apiKeyHeaderSchema),
-    validator("json", forgotPasswordBodySchema),
+    validator("json", emailBodySchema),
     authForgotPasswordEmailRateLimit,
     async (c) => {
       const { email } = c.req.valid("json");
@@ -362,7 +359,7 @@ const app = new Hono<AuthEnv>()
         try {
           await issueAndSendPasswordResetEmail(user.id, user.email);
         } catch (error) {
-          console.error("[auth] Failed to send password reset email", error);
+          console.error("[auth] Failed to store password reset token", error);
         }
       }
 
@@ -417,19 +414,14 @@ const app = new Hono<AuthEnv>()
     validator("json", deleteAccountBodySchema),
     authDeleteAccountRateLimit,
     async (c) => {
-      const userId = c.get("userId");
-      if (!userId) {
-        throw Unauthorized("You must be logged in to access this resource");
-      }
       const { password } = c.req.valid("json");
-
-      const result = await deleteAccount(userId, password);
+      const result = await deleteAccount(c.get("userId"), password);
       if (!result.ok) {
         // 403, not 401: the app signs the user out on any 401.
         if (result.reason === "incorrect_password") {
           throw Forbidden(INCORRECT_PASSWORD_MESSAGE);
         }
-        throw Unauthorized("You must be logged in to access this resource");
+        throw Unauthorized(USER_UNAUTHORIZED_MESSAGE);
       }
 
       return c.json({
@@ -450,11 +442,6 @@ const app = new Hono<AuthEnv>()
     }),
     requireUserAuth,
     async (c) => {
-      const userId = c.get("userId");
-      if (!userId) {
-        throw Unauthorized("You must be logged in to access this resource");
-      }
-
       const [user] = await db
         .select({
           id: users.id,
@@ -462,10 +449,11 @@ const app = new Hono<AuthEnv>()
           emailVerifiedAt: users.emailVerifiedAt,
         })
         .from(users)
-        .where(eq(users.id, userId));
+        .where(eq(users.id, c.get("userId")));
 
+      // requireUserAuth found the user, but it can be purged in between.
       if (!user) {
-        throw Unauthorized("You must be logged in to access this resource");
+        throw Unauthorized(USER_UNAUTHORIZED_MESSAGE);
       }
 
       return c.json({
@@ -475,16 +463,5 @@ const app = new Hono<AuthEnv>()
       });
     },
   );
-
-function pgErrorCode(error: unknown): string | undefined {
-  if (typeof error === "object" && error !== null && "code" in error) {
-    const code = (error as { code: unknown }).code;
-    if (typeof code === "string") return code;
-  }
-  if (error instanceof Error && error.cause !== undefined) {
-    return pgErrorCode(error.cause);
-  }
-  return undefined;
-}
 
 export default app;

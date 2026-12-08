@@ -6,7 +6,7 @@ import { sign } from "hono/jwt";
 import { config } from "../common/config";
 import { db } from "../db/client";
 import { users } from "../db/schema";
-import { requireUserAuth } from "./auth.middleware";
+import { type AuthEnv, requireUserAuth } from "./auth.middleware";
 
 /** Dedicated id: the middleware reads the user row, so the user must exist. */
 const USER_ID = "a0000000-0000-4000-8000-000000000011";
@@ -35,7 +35,7 @@ beforeAll(async () => {
 });
 
 function createApp() {
-  const app = new Hono<{ Variables: { userId: string | null } }>();
+  const app = new Hono<AuthEnv>();
 
   app.use(requireUserAuth);
   app.get("/", (c) => c.json({ userId: c.get("userId") }));
@@ -76,7 +76,11 @@ describe("requireUserAuth middleware", () => {
 
   it("allows request and sets userId when bearer token is valid", async () => {
     const app = createApp();
-    const token = await sign({ sub: USER_ID }, config.jwt.accessSecret);
+    const now = Math.floor(Date.now() / 1000);
+    const token = await sign(
+      { sub: USER_ID, iat: now, exp: now + 3600 },
+      config.jwt.accessSecret,
+    );
 
     const response = await app.request("/", {
       headers: {
@@ -123,6 +127,30 @@ describe("requireUserAuth middleware", () => {
       headers: { Authorization: `Bearer ${token}` },
     });
   }
+
+  it("returns 401 for a token without exp", async () => {
+    const token = await sign(
+      { sub: USER_ID, iat: Math.floor(Date.now() / 1000) },
+      config.jwt.accessSecret,
+      "HS256",
+    );
+    const response = await createApp().request("/", {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    expect(response.status).toBe(401);
+  });
+
+  it("returns 401 for a token without iat", async () => {
+    const token = await sign(
+      { sub: USER_ID, exp: Math.floor(Date.now() / 1000) + 3600 },
+      config.jwt.accessSecret,
+      "HS256",
+    );
+    const response = await createApp().request("/", {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    expect(response.status).toBe(401);
+  });
 
   it("returns 401 when the user is deleted", async () => {
     const response = await requestWithToken(DELETED_USER_ID);

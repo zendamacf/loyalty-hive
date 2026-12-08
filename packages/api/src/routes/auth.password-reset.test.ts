@@ -12,7 +12,7 @@ import {
 import { config } from "../common/config";
 import { BCRYPT_COST } from "../common/constants";
 import { INVALID_PASSWORD_RESET_TOKEN_MESSAGE } from "../common/error";
-import { hashResetToken } from "../common/password-reset";
+import { hashToken } from "../common/tokens";
 import { db } from "../db/client";
 import { users } from "../db/schema";
 
@@ -47,7 +47,7 @@ async function seedResetToken(expiresAt: Date) {
   await db
     .update(users)
     .set({
-      passwordResetTokenHash: hashResetToken(RESET_TOKEN),
+      passwordResetTokenHash: hashToken(RESET_TOKEN),
       passwordResetExpiresAt: expiresAt,
     })
     .where(eq(users.id, USER_ID));
@@ -195,7 +195,7 @@ describe("POST /auth/reset-password", () => {
     expect(weak.status).toBe(400);
 
     const user = await getUser();
-    expect(user?.passwordResetTokenHash).toBe(hashResetToken(RESET_TOKEN));
+    expect(user?.passwordResetTokenHash).toBe(hashToken(RESET_TOKEN));
     expect(user?.passwordChangedAt).toBeNull();
   });
 

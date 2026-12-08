@@ -1,9 +1,9 @@
-import { compare as bcryptCompare } from "bcryptjs";
 import { and, eq, isNotNull, isNull, lt } from "drizzle-orm";
 
 import { db } from "../db/client.js";
 import { users } from "../db/schema.js";
-import { ACCOUNT_DELETION_GRACE_DAYS } from "./constants.js";
+import { ACCOUNT_DELETION_GRACE_DAYS, DAY_MS } from "./constants.js";
+import { verifyPassword } from "./password-hash.js";
 
 /**
  * Account deletion:
@@ -15,8 +15,6 @@ import { ACCOUNT_DELETION_GRACE_DAYS } from "./constants.js";
  * - During the grace period an operator can restore the account (see
  *   docs/account-deletion.md).
  */
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 export function purgeDate(deletedAt: Date): Date {
   return new Date(deletedAt.getTime() + ACCOUNT_DELETION_GRACE_DAYS * DAY_MS);
@@ -39,10 +37,7 @@ export async function deleteAccount(
     return { ok: false, reason: "not_found" };
   }
 
-  const valid = await bcryptCompare(password, user.passwordHash).catch(
-    () => false,
-  );
-  if (!valid) {
+  if (!(await verifyPassword(password, user.passwordHash))) {
     return { ok: false, reason: "incorrect_password" };
   }
 

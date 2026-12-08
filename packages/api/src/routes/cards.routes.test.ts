@@ -664,8 +664,21 @@ describe("cards routes", () => {
 
     expect(response.status).toBe(400);
     expect(await response.json()).toEqual({
-      error: "Referenced userId or brandId does not exist",
+      error: "Referenced brandId or brandRequestId does not exist",
     });
+  });
+
+  it("returns 400 for an empty card number", async () => {
+    const response = await app.request("/api/v1/cards", {
+      method: "POST",
+      headers: {
+        ...authBearerHeaders(authToken),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ cardNumber: "" }),
+    });
+
+    expect(response.status).toBe(400);
   });
 
   it("creates a custom card linked to a brand request", async () => {
@@ -783,6 +796,47 @@ describe("cards routes", () => {
     expect(await secondLink.json()).toEqual({
       error: "Brand request is already linked to a card",
     });
+  });
+
+  it("links a brand request again after its card is deleted", async () => {
+    const suffix = crypto.randomUUID();
+    const requestResponse = await app.request("/api/v1/brand-requests", {
+      method: "POST",
+      headers: {
+        ...authBearerHeaders(authToken),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        requestedName: `Relink Brand Test ${suffix}`,
+        url: "https://example.com/relink-brand-test",
+      }),
+    });
+    const requestBody = (await requestResponse.json()) as { id: string };
+
+    const createLinkedCard = () =>
+      app.request("/api/v1/cards", {
+        method: "POST",
+        headers: {
+          ...authBearerHeaders(authToken),
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          cardNumber: "5555666677778888",
+          brandRequestId: requestBody.id,
+        }),
+      });
+
+    const first = await createLinkedCard();
+    expect(first.status).toBe(201);
+    const { id } = (await first.json()) as { id: string };
+
+    const deleted = await app.request(`/api/v1/cards/${id}`, {
+      method: "DELETE",
+      headers: authBearerHeaders(authToken),
+    });
+    expect(deleted.status).toBe(204);
+
+    expect((await createLinkedCard()).status).toBe(201);
   });
 
   it("returns 400 when brandRequestId does not exist", async () => {

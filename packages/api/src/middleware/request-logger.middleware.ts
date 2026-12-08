@@ -4,11 +4,6 @@ import { getClientIp } from "../common/client-ip.js";
 
 type PrintFunc = (str: string) => void;
 
-function requestPath(url: string): string {
-  const pathStart = url.indexOf("/", 8);
-  return pathStart === -1 ? url : url.slice(pathStart);
-}
-
 function formatElapsed(start: number): string {
   const delta = Date.now() - start;
   return delta < 1000 ? `${delta}ms` : `${Math.round(delta / 1000)}s`;
@@ -16,8 +11,8 @@ function formatElapsed(start: number): string {
 
 export function requestLogger(fn: PrintFunc = console.log): MiddlewareHandler {
   return async (c, next) => {
-    const { method, url } = c.req;
-    const path = requestPath(url);
+    // The path only: the query string can hold a token from an email link.
+    const { method, path } = c.req;
     const clientIp = getClientIp(c);
 
     fn(`<-- ${method} ${path} ${clientIp}`);

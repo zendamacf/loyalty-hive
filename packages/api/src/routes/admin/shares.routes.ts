@@ -3,7 +3,8 @@ import { alias, unionAll } from "drizzle-orm/pg-core";
 import { Hono } from "hono";
 import { validator } from "hono-openapi";
 import z from "zod";
-
+import type { ShareScope } from "../../common/card-sharing.js";
+import { adminPageQuerySchema } from "../../common/validation.js";
 import { db } from "../../db/client.js";
 import {
   cardShares,
@@ -13,24 +14,13 @@ import {
 } from "../../db/schema.js";
 import type { AdminEnv } from "../../middleware/admin-auth.middleware.js";
 
-export const ADMIN_SHARES_DEFAULT_LIMIT = 50;
-export const ADMIN_SHARES_MAX_LIMIT = 100;
-
 /** `accepted`: a share in `card_shares`. `pending`: an invite not yet accepted, cancelled or expired. */
 const adminShareStatuses = ["accepted", "pending"] as const;
 type AdminShareStatus = (typeof adminShareStatuses)[number];
-type ShareScope = (typeof shareScopes)[number];
 
-const listQuerySchema = z.object({
+const listQuerySchema = adminPageQuerySchema.extend({
   scope: z.enum(shareScopes).optional(),
   status: z.enum(adminShareStatuses).optional(),
-  limit: z.coerce
-    .number()
-    .int()
-    .min(1)
-    .max(ADMIN_SHARES_MAX_LIMIT)
-    .default(ADMIN_SHARES_DEFAULT_LIMIT),
-  offset: z.coerce.number().int().min(0).default(0),
 });
 
 const owners = alias(users, "owners");

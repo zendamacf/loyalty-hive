@@ -8,9 +8,9 @@ import {
   signTestAdminToken,
   signTestToken,
 } from "../../../test/create-app";
+import { ADMIN_PAGE_MAX_LIMIT } from "../../common/validation";
 import { db } from "../../db/client";
 import { adminUsers, users } from "../../db/schema";
-import { ADMIN_USERS_MAX_LIMIT } from "./users.routes";
 
 const app = createApiRouterApp();
 
@@ -200,7 +200,7 @@ describe("GET /api/v1/admin/users", () => {
       "?status=deleted",
       "?verified=yes",
       "?limit=0",
-      `?limit=${ADMIN_USERS_MAX_LIMIT + 1}`,
+      `?limit=${ADMIN_PAGE_MAX_LIMIT + 1}`,
       "?offset=-1",
       `?search=${"a".repeat(255)}`,
     ]) {

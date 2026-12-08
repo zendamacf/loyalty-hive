@@ -1,7 +1,5 @@
 import { and, asc, desc, eq, exists, isNull, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import type { Context } from "hono";
-
 import { Hono } from "hono";
 import { describeRoute, validator } from "hono-openapi";
 import z from "zod";
@@ -10,7 +8,13 @@ import {
   jsonResponse,
   noContentResponse,
 } from "../common/openapi-responses.js";
+import {
+  PG_FOREIGN_KEY_VIOLATION,
+  PG_UNIQUE_VIOLATION,
+  pgErrorCode,
+} from "../common/pg-error.js";
 import { logoUrl } from "../common/storage.js";
+import { idParamSchema } from "../common/validation.js";
 import { db } from "../db/client.js";
 import {
   brandRequests,
@@ -22,6 +26,7 @@ import {
   users,
 } from "../db/schema.js";
 import {
+  type AuthEnv,
   requireEmailVerified,
   requireUserAuth,
 } from "../middleware/auth.middleware.js";
@@ -49,20 +54,26 @@ export const cardSchema = z.object({
   sharedBy: z.string().nullable(),
 });
 
-const idParamSchema = z.object({
-  id: z.uuid(),
-});
+/** A 2D code can hold a long value. */
+const CARD_NUMBER_MAX_LENGTH = 4096;
+const CARD_LABEL_MAX_LENGTH = 200;
+
+const cardLabelSchema = z
+  .string()
+  .max(CARD_LABEL_MAX_LENGTH)
+  .nullable()
+  .optional();
 
 const cardCreateSchema = z.object({
-  cardNumber: z.string(),
-  label: z.string().nullable().optional(),
+  cardNumber: z.string().min(1).max(CARD_NUMBER_MAX_LENGTH),
+  label: cardLabelSchema,
   view: z.enum(["1D", "2D"]).nullable().optional(),
   brandId: z.uuid().nullable().optional(),
   brandRequestId: z.uuid().nullable().optional(),
 });
 
 const cardUpdateSchema = z.object({
-  label: z.string().nullable().optional(),
+  label: cardLabelSchema,
   view: z.enum(["1D", "2D"]).nullable().optional(),
 });
 
@@ -94,26 +105,14 @@ function defaultOrderForSort(sort: CardListSort): CardListOrder {
 
 const cardAlphabeticalOrder = sql`lower(coalesce(${brands.name}, ${cards.label}, ${cards.cardNumber}))`;
 
-const fkViolationBody = {
-  error: "Referenced userId or brandId does not exist",
-} as const;
-
-function activeCardCondition() {
-  return isNull(cards.deletedAt);
-}
-
-interface ContextVariables {
-  userId: string;
-}
-
-type AppContext = Context<{ Variables: ContextVariables }>;
+const activeCard = isNull(cards.deletedAt);
 
 const owners = alias(users, "owners");
 
 /** Cards that the user owns, and cards that other accounts shared with the user. */
 function visibleCardCondition(userId: string) {
   return and(
-    activeCardCondition(),
+    activeCard,
     isNull(owners.deletedAt),
     or(
       eq(cards.userId, userId),
@@ -157,22 +156,6 @@ const cardWithBrandSelect = {
   ownerEmail: owners.email,
 };
 
-type CardWithBrandRow = {
-  id: string;
-  userId: string;
-  cardNumber: string;
-  label: string | null;
-  view: "1D" | "2D" | null;
-  brandId: string | null;
-  brandName: string | null;
-  brandLogoFile: string | null;
-  brandBackgroundColor: string | null;
-  viewCount: number;
-  lastViewedAt: Date | null;
-  createdAt: Date;
-  ownerEmail: string;
-};
-
 function cardWithBrandQuery(viewerId: string) {
   return db
     .select(cardWithBrandSelect)
@@ -184,6 +167,8 @@ function cardWithBrandQuery(viewerId: string) {
       and(eq(cardViews.cardId, cards.id), eq(cardViews.userId, viewerId)),
     );
 }
+
+type CardWithBrandRow = Awaited<ReturnType<typeof cardWithBrandQuery>>[number];
 
 function toCardResponse(
   row: CardWithBrandRow,
@@ -300,7 +285,7 @@ async function resolveBrandRequestLink(
   const [linkedCard] = await db
     .select({ id: cards.id })
     .from(cards)
-    .where(and(eq(cards.brandRequestId, brandRequestId), activeCardCondition()))
+    .where(and(eq(cards.brandRequestId, brandRequestId), activeCard))
     .limit(1);
 
   if (linkedCard) {
@@ -318,18 +303,7 @@ async function resolveBrandRequestLink(
   };
 }
 
-function respondFkViolation(c: AppContext) {
-  return c.json(fkViolationBody, 400);
-}
-
-function handleFkViolation(c: AppContext, error: unknown) {
-  if (pgErrorCode(error) === "23503") {
-    return respondFkViolation(c);
-  }
-  throw error;
-}
-
-const app = new Hono<{ Variables: ContextVariables }>()
+const app = new Hono<AuthEnv>()
   .use(requireUserAuth)
   .use(requireEmailVerified)
   .get(
@@ -348,8 +322,9 @@ const app = new Hono<{ Variables: ContextVariables }>()
     async (c) => {
       const { sort, order: orderParam } = c.req.valid("query");
       const order = orderParam ?? defaultOrderForSort(sort);
-      const rows = await listCardsForUser(c.get("userId"), sort, order);
-      return c.json(rows.map((row) => toCardResponse(row, c.get("userId"))));
+      const userId = c.get("userId");
+      const rows = await listCardsForUser(userId, sort, order);
+      return c.json(rows.map((row) => toCardResponse(row, userId)));
     },
   )
   .post(
@@ -360,9 +335,9 @@ const app = new Hono<{ Variables: ContextVariables }>()
       responses: {
         201: jsonResponse("Successful response", cardSchema),
         401: errorResponse("Unauthorized"),
-        409: errorResponse("Card for user already exists"),
+        409: errorResponse("Brand request is already linked to a card"),
         400: errorResponse(
-          "Referenced userId, brandId, or brandRequestId does not exist",
+          "Referenced brandId or brandRequestId does not exist",
         ),
       },
     }),
@@ -398,7 +373,21 @@ const app = new Hono<{ Variables: ContextVariables }>()
         if (!card) throw new Error("Card missing after insert");
         return c.json(toCardResponse(card, userId), 201);
       } catch (error) {
-        return handleFkViolation(c, error);
+        const code = pgErrorCode(error);
+        if (code === PG_FOREIGN_KEY_VIOLATION) {
+          return c.json(
+            { error: "Referenced brandId or brandRequestId does not exist" },
+            400,
+          );
+        }
+        // Another request linked the brand request first.
+        if (code === PG_UNIQUE_VIOLATION) {
+          return c.json(
+            { error: "Brand request is already linked to a card" },
+            409,
+          );
+        }
+        throw error;
       }
     },
   )
@@ -417,11 +406,12 @@ const app = new Hono<{ Variables: ContextVariables }>()
     validator("param", idParamSchema),
     async (c) => {
       const { id } = c.req.valid("param");
-      const card = await getVisibleCard(c.get("userId"), id);
+      const userId = c.get("userId");
+      const card = await getVisibleCard(userId, id);
       if (!card) {
         return c.json({ error: "Card not found" }, 404);
       }
-      return c.json(toCardResponse(card, c.get("userId")));
+      return c.json(toCardResponse(card, userId));
     },
   )
   .patch(
@@ -450,13 +440,7 @@ const app = new Hono<{ Variables: ContextVariables }>()
         const [updated] = await db
           .update(cards)
           .set(updates)
-          .where(
-            and(
-              eq(cards.id, id),
-              eq(cards.userId, userId),
-              activeCardCondition(),
-            ),
-          )
+          .where(and(eq(cards.id, id), eq(cards.userId, userId), activeCard))
           .returning({ id: cards.id });
 
         if (!updated) {
@@ -468,7 +452,7 @@ const app = new Hono<{ Variables: ContextVariables }>()
       if (!card) {
         return c.json({ error: "Card not found" }, 404);
       }
-      return c.json(toCardResponse(card, c.get("userId")));
+      return c.json(toCardResponse(card, userId));
     },
   )
   .post(
@@ -527,14 +511,15 @@ const app = new Hono<{ Variables: ContextVariables }>()
       const { id } = c.req.valid("param");
 
       const deleted = await db.transaction(async (tx) => {
+        // Clear the brand request link: a new card can then link the request.
         const [row] = await tx
           .update(cards)
-          .set({ deletedAt: new Date() })
+          .set({ deletedAt: new Date(), brandRequestId: null })
           .where(
             and(
               eq(cards.id, id),
               eq(cards.userId, c.get("userId")),
-              activeCardCondition(),
+              activeCard,
             ),
           )
           .returning({ id: cards.id });
@@ -560,16 +545,5 @@ const app = new Hono<{ Variables: ContextVariables }>()
       return c.body(null, 204);
     },
   );
-
-function pgErrorCode(error: unknown): string | undefined {
-  if (typeof error === "object" && error !== null && "code" in error) {
-    const code = (error as { code: unknown }).code;
-    if (typeof code === "string") return code;
-  }
-  if (error instanceof Error && error.cause !== undefined) {
-    return pgErrorCode(error.cause);
-  }
-  return undefined;
-}
 
 export default app;
