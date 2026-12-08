@@ -1,13 +1,11 @@
 import { useState } from "react";
 
+import { formatCount } from "./format";
+
 /**
  * Small charts drawn with HTML and CSS. Each column has its value in its
  * accessible name, so keyboard and screen reader users get it too.
  */
-
-export function formatCount(value: number): string {
-  return value.toLocaleString();
-}
 
 /** A share as a whole percent, or a dash when there is nothing to divide by. */
 export function formatPercent(part: number, whole: number): string {

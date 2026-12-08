@@ -1,6 +1,5 @@
-import { afterEach, describe, expect, it, mock } from "bun:test";
+import { describe, expect, it } from "bun:test";
 import {
-  cleanup,
   fireEvent,
   render,
   screen,
@@ -12,29 +11,16 @@ import {
   errorResponse,
   jsonResponse,
   mockFetch,
-  restoreFetch,
+  requestedQueries,
 } from "../test/fetch-mock";
-import { brandRequest, brandRequestList } from "../test/fixtures";
+import { brandRequest, page } from "../test/fixtures";
 import { BrandRequestsPage } from "./BrandRequestsPage";
-import { PAGE_SIZE } from "./usePagedList";
-
-afterEach(() => {
-  cleanup();
-  restoreFetch();
-});
-
-function requestedQueries(fetch: ReturnType<typeof mockFetch>) {
-  return fetch.mock.calls.map(([input]) =>
-    Object.fromEntries(new URL(String(input), "http://localhost").searchParams),
-  );
-}
+import { PAGE_SIZE } from "./useLoad";
 
 describe("[Component] BrandRequestsPage", () => {
   it("loads pending requests first and shows each row", async () => {
-    const fetch = mockFetch(() =>
-      jsonResponse(brandRequestList([brandRequest()])),
-    );
-    render(<BrandRequestsPage onUnauthorized={mock()} />);
+    const fetch = mockFetch(() => jsonResponse(page([brandRequest()])));
+    render(<BrandRequestsPage />);
 
     const row = (await screen.findByText("Coffee Club")).closest("tr");
     if (!row) throw new Error("Row not found");
@@ -59,29 +45,25 @@ describe("[Component] BrandRequestsPage", () => {
 
   it("shows a URL that is not http(s) as text, not a link", async () => {
     mockFetch(() =>
-      jsonResponse(
-        brandRequestList([brandRequest({ url: "javascript:alert(1)" })]),
-      ),
+      jsonResponse(page([brandRequest({ url: "javascript:alert(1)" })])),
     );
-    render(<BrandRequestsPage onUnauthorized={mock()} />);
+    render(<BrandRequestsPage />);
 
     expect(await screen.findByText("javascript:alert(1)")).toBeDefined();
     expect(screen.queryByRole("link")).toBeNull();
   });
 
   it("shows a value that is not a URL as text", async () => {
-    mockFetch(() =>
-      jsonResponse(brandRequestList([brandRequest({ url: "not a url" })])),
-    );
-    render(<BrandRequestsPage onUnauthorized={mock()} />);
+    mockFetch(() => jsonResponse(page([brandRequest({ url: "not a url" })])));
+    render(<BrandRequestsPage />);
 
     expect(await screen.findByText("not a url")).toBeDefined();
     expect(screen.queryByRole("link")).toBeNull();
   });
 
   it("shows an empty state", async () => {
-    mockFetch(() => jsonResponse(brandRequestList([])));
-    render(<BrandRequestsPage onUnauthorized={mock()} />);
+    mockFetch(() => jsonResponse(page([])));
+    render(<BrandRequestsPage />);
 
     expect(await screen.findByText("No brand requests.")).toBeDefined();
     expect(screen.getByText("0–0 of 0")).toBeDefined();
@@ -90,13 +72,13 @@ describe("[Component] BrandRequestsPage", () => {
   it("changes the status filter and goes back to the first page", async () => {
     const fetch = mockFetch((url) =>
       jsonResponse(
-        brandRequestList([brandRequest()], {
+        page([brandRequest()], {
           total: 120,
           offset: Number(url.searchParams.get("offset")),
         }),
       ),
     );
-    render(<BrandRequestsPage onUnauthorized={mock()} />);
+    render(<BrandRequestsPage />);
     await screen.findByText("1–50 of 120");
 
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
@@ -117,13 +99,13 @@ describe("[Component] BrandRequestsPage", () => {
   it("pages forward and back, and disables buttons at the ends", async () => {
     mockFetch((url) =>
       jsonResponse(
-        brandRequestList([brandRequest()], {
+        page([brandRequest()], {
           total: 120,
           offset: Number(url.searchParams.get("offset")),
         }),
       ),
     );
-    render(<BrandRequestsPage onUnauthorized={mock()} />);
+    render(<BrandRequestsPage />);
     await screen.findByText("1–50 of 120");
 
     const previous = screen.getByRole("button", { name: "Previous" });
@@ -140,40 +122,48 @@ describe("[Component] BrandRequestsPage", () => {
     await screen.findByText("51–100 of 120");
   });
 
-  it("calls onUnauthorized when the session has ended", async () => {
-    mockFetch(() => errorResponse(401));
-    const onUnauthorized = mock();
-    render(<BrandRequestsPage onUnauthorized={onUnauthorized} />);
+  it("shows no error when the session has ended", async () => {
+    const fetch = mockFetch(() => errorResponse(401));
+    render(<BrandRequestsPage />);
 
-    await waitFor(() => expect(onUnauthorized).toHaveBeenCalled());
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+    await screen.findByText("0–0 of 0");
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("shows an error when the list cannot load", async () => {
     mockFetch(() => errorResponse(500));
-    render(<BrandRequestsPage onUnauthorized={mock()} />);
+    render(<BrandRequestsPage />);
 
     expect((await screen.findByRole("alert")).textContent).toBe(
       "Could not load brand requests.",
     );
   });
 
-  it("ignores a response that arrives after unmount", async () => {
-    let resolve: (response: Response) => void = () => {};
+  it("ignores a response for filters that have changed", async () => {
+    const responses: ((response: Response) => void)[] = [];
     mockFetch(
       () =>
-        new Promise<Response>((r) => {
-          resolve = r;
+        new Promise<Response>((resolve) => {
+          responses.push(resolve);
         }),
     );
-    const onUnauthorized = mock();
-    const { unmount } = render(
-      <BrandRequestsPage onUnauthorized={onUnauthorized} />,
-    );
+    render(<BrandRequestsPage />);
+    await waitFor(() => expect(responses).toHaveLength(1));
 
-    unmount();
-    resolve(errorResponse(401));
-    await new Promise((r) => setTimeout(r, 0));
-    expect(onUnauthorized).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText("Status"), {
+      target: { value: "" },
+    });
+    await waitFor(() => expect(responses).toHaveLength(2));
+
+    responses[1]?.(
+      jsonResponse(page([brandRequest({ requestedName: "New filter" })])),
+    );
+    await screen.findByText("New filter");
+    responses[0]?.(
+      jsonResponse(page([brandRequest({ requestedName: "Old filter" })])),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(screen.queryByText("Old filter")).toBeNull();
   });
 });

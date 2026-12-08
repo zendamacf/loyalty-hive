@@ -1,23 +1,32 @@
-import { useCallback, useEffect, useState } from "react";
+import { type ComponentType, useCallback, useEffect, useState } from "react";
 import { AppTitle } from "./AppTitle";
-import { type Admin, getMe, logout } from "./api";
+import {
+  type Admin,
+  getMe,
+  isUnauthorized,
+  logout,
+  setUnauthorizedHandler,
+} from "./api";
 import { BrandRequestsPage } from "./BrandRequestsPage";
 import { DashboardPage } from "./DashboardPage";
 import { LoginPage } from "./LoginPage";
-import { pathForRoute, type Route, useRoute } from "./router";
+import { pathForRoute, ROUTES, type Route, useRoute } from "./router";
 import { SharesPage } from "./SharesPage";
 import { UsersPage } from "./UsersPage";
 
-const NAV: { route: Route; label: string }[] = [
-  { route: "dashboard", label: "Dashboard" },
-  { route: "users", label: "Users" },
-  { route: "brand-requests", label: "Brand requests" },
-  { route: "shares", label: "Shares" },
-];
+/** The navigation follows the order of ROUTES. */
+const PAGES: Record<Route, { label: string; Page: ComponentType }> = {
+  dashboard: { label: "Dashboard", Page: DashboardPage },
+  users: { label: "Users", Page: UsersPage },
+  "brand-requests": { label: "Brand requests", Page: BrandRequestsPage },
+  shares: { label: "Shares", Page: SharesPage },
+};
 
 type Session =
   | { state: "loading" }
   | { state: "anonymous" }
+  /** The session could not be checked, for example when the API is down. */
+  | { state: "unknown" }
   | { state: "admin"; admin: Admin };
 
 export function App() {
@@ -25,15 +34,22 @@ export function App() {
   const [logoutError, setLogoutError] = useState(false);
   const [route, navigate] = useRoute();
 
-  useEffect(() => {
+  const checkSession = useCallback(() => {
+    setSession({ state: "loading" });
     getMe()
       .then((admin) => setSession({ state: "admin", admin }))
-      .catch(() => setSession({ state: "anonymous" }));
+      .catch((error: unknown) =>
+        setSession({ state: isUnauthorized(error) ? "anonymous" : "unknown" }),
+      );
   }, []);
 
-  const handleUnauthorized = useCallback(() => {
-    setSession({ state: "anonymous" });
-  }, []);
+  useEffect(checkSession, [checkSession]);
+
+  // Any 401 means the session has ended.
+  useEffect(
+    () => setUnauthorizedHandler(() => setSession({ state: "anonymous" })),
+    [],
+  );
 
   async function handleLogout() {
     setLogoutError(false);
@@ -50,28 +66,46 @@ export function App() {
     return <p className="loading">Loading…</p>;
   }
 
+  if (session.state === "unknown") {
+    return (
+      <main className="login">
+        <div className="login-form">
+          <AppTitle />
+          <p className="error" role="alert">
+            Could not reach the server.
+          </p>
+          <button type="button" onClick={checkSession}>
+            Try again
+          </button>
+        </div>
+      </main>
+    );
+  }
+
   if (session.state === "anonymous") {
     return (
       <LoginPage onLogin={(admin) => setSession({ state: "admin", admin })} />
     );
   }
 
+  const { Page } = PAGES[route];
+
   return (
     <>
       <header className="app-header">
         <AppTitle />
         <nav className="main-nav" aria-label="Main">
-          {NAV.map((item) => (
+          {ROUTES.map((item) => (
             <a
-              key={item.route}
-              href={pathForRoute(item.route)}
-              aria-current={route === item.route ? "page" : undefined}
+              key={item}
+              href={pathForRoute(item)}
+              aria-current={route === item ? "page" : undefined}
               onClick={(event) => {
                 event.preventDefault();
-                navigate(item.route);
+                navigate(item);
               }}
             >
-              {item.label}
+              {PAGES[item].label}
             </a>
           ))}
         </nav>
@@ -86,15 +120,7 @@ export function App() {
         </p>
       )}
       <main>
-        {route === "users" ? (
-          <UsersPage onUnauthorized={handleUnauthorized} />
-        ) : route === "brand-requests" ? (
-          <BrandRequestsPage onUnauthorized={handleUnauthorized} />
-        ) : route === "shares" ? (
-          <SharesPage onUnauthorized={handleUnauthorized} />
-        ) : (
-          <DashboardPage onUnauthorized={handleUnauthorized} />
-        )}
+        <Page />
       </main>
     </>
   );

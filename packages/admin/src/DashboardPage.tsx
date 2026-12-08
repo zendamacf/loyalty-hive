@@ -1,13 +1,7 @@
-import { useEffect, useState } from "react";
-
-import { type AdminStats, ApiError, getStats } from "./api";
-import {
-  ColumnChart,
-  type ColumnDatum,
-  formatCount,
-  MeterList,
-  RankedBars,
-} from "./charts";
+import { type AdminStats, getStats } from "./api";
+import { ColumnChart, type ColumnDatum, MeterList, RankedBars } from "./charts";
+import { formatCount } from "./format";
+import { useLoad } from "./useLoad";
 
 function formatWeek(weekStart: string): string {
   return new Date(`${weekStart}T00:00:00`).toLocaleDateString(undefined, {
@@ -144,32 +138,8 @@ function Stats({ stats }: { stats: AdminStats }) {
   );
 }
 
-export function DashboardPage({
-  onUnauthorized,
-}: {
-  onUnauthorized: () => void;
-}) {
-  const [stats, setStats] = useState<AdminStats | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    getStats()
-      .then((result) => {
-        if (!cancelled) setStats(result);
-      })
-      .catch((err: unknown) => {
-        if (cancelled) return;
-        if (err instanceof ApiError && err.status === 401) {
-          onUnauthorized();
-          return;
-        }
-        setError("Could not load the dashboard.");
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [onUnauthorized]);
+export function DashboardPage() {
+  const { data: stats, failed } = useLoad(getStats);
 
   return (
     <section>
@@ -177,13 +147,13 @@ export function DashboardPage({
         <h2>Dashboard</h2>
       </div>
 
-      {error && (
+      {failed && (
         <p className="error" role="alert">
-          {error}
+          Could not load the dashboard.
         </p>
       )}
 
-      {!stats && !error && <p className="loading">Loading…</p>}
+      {!stats && !failed && <p className="loading">Loading…</p>}
 
       {stats && <Stats stats={stats} />}
     </section>

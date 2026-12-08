@@ -287,20 +287,17 @@ td.url {
   color: var(--on-primary);
 }
 
-.status-active {
-  border-color: var(--success);
-  color: var(--success);
-}
-
-.status-pending_deletion {
-  border-color: var(--error);
-  color: var(--error);
-}
-
+.status-active,
 .status-approved,
 .status-accepted {
   border-color: var(--success);
   color: var(--success);
+}
+
+.status-pending_deletion,
+.status-rejected {
+  border-color: var(--error);
+  color: var(--error);
 }
 
 .pager {

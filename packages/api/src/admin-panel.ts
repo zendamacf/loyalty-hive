@@ -33,6 +33,11 @@ export function createAdminPanelApp(distDir: string) {
           frameAncestors: ["'none'"],
         },
       }),
+      async (c, next) => {
+        await next();
+        // Also covers files that are not HTML, which the <meta> tag cannot.
+        c.header("X-Robots-Tag", "noindex, nofollow");
+      },
     )
     .get(ADMIN_PANEL_PATH, (c) => c.redirect(`${ADMIN_PANEL_PATH}/`, 301))
     .get(

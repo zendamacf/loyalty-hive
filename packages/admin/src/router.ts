@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 
-/** Must match `base` in vite.config.ts and the API mount path. */
-const BASE_PATH = "/admin";
+/** `base` in vite.config.ts, without the trailing slash. */
+const BASE_PATH = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 export const ROUTES = [
   "dashboard",

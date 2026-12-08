@@ -1,6 +1,5 @@
-import { afterEach, describe, expect, it, mock } from "bun:test";
+import { describe, expect, it } from "bun:test";
 import {
-  cleanup,
   fireEvent,
   render,
   screen,
@@ -8,19 +7,9 @@ import {
   within,
 } from "@testing-library/react";
 
-import {
-  errorResponse,
-  jsonResponse,
-  mockFetch,
-  restoreFetch,
-} from "../test/fetch-mock";
+import { errorResponse, jsonResponse, mockFetch } from "../test/fetch-mock";
 import { adminStats } from "../test/fixtures";
 import { DashboardPage } from "./DashboardPage";
-
-afterEach(() => {
-  cleanup();
-  restoreFetch();
-});
 
 function tile(label: string) {
   const term = screen.getByText(label, { selector: "dt" });
@@ -43,7 +32,7 @@ function meter(label: string) {
 
 async function renderDashboard() {
   mockFetch(() => jsonResponse(adminStats()));
-  render(<DashboardPage onUnauthorized={mock()} />);
+  render(<DashboardPage />);
   await screen.findByRole("heading", { name: "Dashboard" });
   await screen.findByText("Users", { selector: "dt" });
 }
@@ -124,7 +113,7 @@ describe("[Component] DashboardPage", () => {
         }),
       ),
     );
-    render(<DashboardPage onUnauthorized={mock()} />);
+    render(<DashboardPage />);
 
     const row = (await screen.findByText("Fresh Mart")).closest("li");
     if (!row) throw new Error("Row not found");
@@ -139,7 +128,7 @@ describe("[Component] DashboardPage", () => {
         }),
       ),
     );
-    render(<DashboardPage onUnauthorized={mock()} />);
+    render(<DashboardPage />);
 
     await screen.findByText("Verified email");
     expect(within(meter("Verified email")).getByText("—")).toBeDefined();
@@ -147,18 +136,19 @@ describe("[Component] DashboardPage", () => {
 
   it("shows an error when loading fails", async () => {
     mockFetch(() => errorResponse(500));
-    render(<DashboardPage onUnauthorized={mock()} />);
+    render(<DashboardPage />);
 
     expect((await screen.findByRole("alert")).textContent).toBe(
       "Could not load the dashboard.",
     );
   });
 
-  it("calls onUnauthorized on 401", async () => {
-    mockFetch(() => errorResponse(401));
-    const onUnauthorized = mock();
-    render(<DashboardPage onUnauthorized={onUnauthorized} />);
+  it("shows no error on 401", async () => {
+    const fetch = mockFetch(() => errorResponse(401));
+    render(<DashboardPage />);
 
-    await waitFor(() => expect(onUnauthorized).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });

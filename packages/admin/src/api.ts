@@ -4,25 +4,15 @@ const BASE = "/api/v1/admin";
 
 export type Admin = { id: string; email: string };
 
-export type BrandRequestStatus = "pending" | "approved" | "rejected";
-
-export type AdminBrandRequest = {
-  id: string;
-  requestedName: string;
-  url: string;
-  notes: string | null;
-  status: BrandRequestStatus;
-  brandId: string | null;
-  createdAt: string;
-  user: { id: string; email: string };
-};
-
-export type BrandRequestList = {
-  items: AdminBrandRequest[];
+/** One page of an admin list. */
+export type Page<T> = {
+  items: T[];
   total: number;
   limit: number;
   offset: number;
 };
+
+export type PageParams = { limit: number; offset: number };
 
 export class ApiError extends Error {
   constructor(
@@ -34,10 +24,26 @@ export class ApiError extends Error {
   }
 }
 
+export function isUnauthorized(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 401;
+}
+
+let unauthorizedHandler: (() => void) | null = null;
+
+/**
+ * Called on every 401, so an ended session goes back to the login page from
+ * any request. Returns a function that removes the handler.
+ */
+export function setUnauthorizedHandler(handler: () => void): () => void {
+  unauthorizedHandler = handler;
+  return () => {
+    if (unauthorizedHandler === handler) unauthorizedHandler = null;
+  };
+}
+
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch(`${BASE}${path}`, {
     ...init,
-    credentials: "same-origin",
     headers: {
       Accept: "application/json",
       ...(init.body ? { "Content-Type": "application/json" } : {}),
@@ -53,11 +59,24 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     } catch {
       // Not JSON. Keep the default message.
     }
+    if (response.status === 401) unauthorizedHandler?.();
     throw new ApiError(response.status, message);
   }
 
   if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
+}
+
+/** `path?query`. Undefined and empty values are left out, so "" means no filter. */
+function withQuery(
+  path: string,
+  params: Record<string, string | number | boolean | undefined>,
+): string {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== "") query.set(key, String(value));
+  }
+  return `${path}?${query}`;
 }
 
 export function getMe(): Promise<Admin> {
@@ -75,17 +94,25 @@ export function logout(): Promise<void> {
   return request<void>("/auth/logout", { method: "POST" });
 }
 
-export function listBrandRequests(params: {
-  status?: BrandRequestStatus;
-  limit: number;
-  offset: number;
-}): Promise<BrandRequestList> {
-  const query = new URLSearchParams({
-    limit: String(params.limit),
-    offset: String(params.offset),
-  });
-  if (params.status) query.set("status", params.status);
-  return request<BrandRequestList>(`/brand-requests?${query}`);
+export type BrandRequestStatus = "pending" | "approved" | "rejected";
+
+export type AdminBrandRequest = {
+  id: string;
+  requestedName: string;
+  url: string;
+  notes: string | null;
+  status: BrandRequestStatus;
+  brandId: string | null;
+  createdAt: string;
+  user: { id: string; email: string };
+};
+
+export type BrandRequestFilters = { status?: BrandRequestStatus | "" };
+
+export function listBrandRequests(
+  params: BrandRequestFilters & PageParams,
+): Promise<Page<AdminBrandRequest>> {
+  return request(withQuery("/brand-requests", params));
 }
 
 export type AdminUser = {
@@ -99,30 +126,17 @@ export type AdminUser = {
 
 export type UserStatus = "active" | "pending_deletion";
 
-export type UserList = {
-  items: AdminUser[];
-  total: number;
-  limit: number;
-  offset: number;
+export type UserFilters = {
+  search?: string;
+  status?: UserStatus | "";
+  /** As sent in the query, so it can come straight from a select. */
+  verified?: "true" | "false" | "";
 };
 
-export function listUsers(params: {
-  search?: string;
-  status?: UserStatus;
-  verified?: boolean;
-  limit: number;
-  offset: number;
-}): Promise<UserList> {
-  const query = new URLSearchParams({
-    limit: String(params.limit),
-    offset: String(params.offset),
-  });
-  if (params.search) query.set("search", params.search);
-  if (params.status) query.set("status", params.status);
-  if (params.verified !== undefined) {
-    query.set("verified", String(params.verified));
-  }
-  return request<UserList>(`/users?${query}`);
+export function listUsers(
+  params: UserFilters & PageParams,
+): Promise<Page<AdminUser>> {
+  return request(withQuery("/users", params));
 }
 
 export type ShareScope = "card" | "account";
@@ -141,26 +155,15 @@ export type AdminShare = {
   createdAt: string;
 };
 
-export type ShareList = {
-  items: AdminShare[];
-  total: number;
-  limit: number;
-  offset: number;
+export type ShareFilters = {
+  scope?: ShareScope | "";
+  status?: ShareStatus | "";
 };
 
-export function listShares(params: {
-  scope?: ShareScope;
-  status?: ShareStatus;
-  limit: number;
-  offset: number;
-}): Promise<ShareList> {
-  const query = new URLSearchParams({
-    limit: String(params.limit),
-    offset: String(params.offset),
-  });
-  if (params.scope) query.set("scope", params.scope);
-  if (params.status) query.set("status", params.status);
-  return request<ShareList>(`/shares?${query}`);
+export function listShares(
+  params: ShareFilters & PageParams,
+): Promise<Page<AdminShare>> {
+  return request(withQuery("/shares", params));
 }
 
 /** Totals for the dashboard. Active means not deleted. */

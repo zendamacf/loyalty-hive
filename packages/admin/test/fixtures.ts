@@ -3,9 +3,7 @@ import type {
   AdminShare,
   AdminStats,
   AdminUser,
-  BrandRequestList,
-  ShareList,
-  UserList,
+  Page,
 } from "../src/api";
 
 export const ADMIN = { id: "admin-1", email: "admin@example.com" };
@@ -26,10 +24,7 @@ export function brandRequest(
   };
 }
 
-export function brandRequestList(
-  items: AdminBrandRequest[],
-  overrides: Partial<BrandRequestList> = {},
-): BrandRequestList {
+export function page<T>(items: T[], overrides: Partial<Page<T>> = {}): Page<T> {
   return { items, total: items.length, limit: 50, offset: 0, ...overrides };
 }
 
@@ -44,13 +39,6 @@ export function adminUser(overrides: Partial<AdminUser> = {}): AdminUser {
   };
 }
 
-export function userList(
-  items: AdminUser[],
-  overrides: Partial<UserList> = {},
-): UserList {
-  return { items, total: items.length, limit: 50, offset: 0, ...overrides };
-}
-
 export function adminShare(overrides: Partial<AdminShare> = {}): AdminShare {
   return {
     id: "share-1",
@@ -61,13 +49,6 @@ export function adminShare(overrides: Partial<AdminShare> = {}): AdminShare {
     createdAt: "2026-11-25T10:00:00.000Z",
     ...overrides,
   };
-}
-
-export function shareList(
-  items: AdminShare[],
-  overrides: Partial<ShareList> = {},
-): ShareList {
-  return { items, total: items.length, limit: 50, offset: 0, ...overrides };
 }
 
 export function adminStats(overrides: Partial<AdminStats> = {}): AdminStats {
