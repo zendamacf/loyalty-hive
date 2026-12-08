@@ -72,6 +72,32 @@ describe("[Unit] installUnauthorizedInterceptor", () => {
     expect(handler).toHaveBeenCalledTimes(1);
   });
 
+  it("does not invoke the handler when the request sent no token", async () => {
+    const handler = mock(() => Promise.resolve());
+    setUnauthorizedHandler(handler);
+
+    // As after sign-out: the endpoint needs a token, but none is set.
+    const testClient = createClient(
+      createConfig({
+        auth: () => undefined,
+        baseUrl: "https://example.com",
+        fetch: mockUnauthorizedFetch(),
+      }),
+    );
+
+    installUnauthorizedInterceptor(testClient);
+
+    await expect(
+      testClient.get({
+        security: [{ scheme: "bearer", type: "http" }],
+        throwOnError: true,
+        url: "/api/v1/cards",
+      }),
+    ).rejects.toBeDefined();
+
+    expect(handler).not.toHaveBeenCalled();
+  });
+
   it("does not invoke the handler on 401 api key responses", async () => {
     const handler = mock(() => Promise.resolve());
     setUnauthorizedHandler(handler);

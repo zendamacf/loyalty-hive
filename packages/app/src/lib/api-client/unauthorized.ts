@@ -52,8 +52,14 @@ export function installUnauthorizedInterceptor(
 
   installedClients.add(targetClient);
 
-  targetClient.interceptors.response.use((response, _request, options) => {
-    if (response.status === 401 && requestUsesBearerAuth(options)) {
+  targetClient.interceptors.response.use((response, request, options) => {
+    // Only a token the API rejected means the session expired. Requests sent
+    // without one, such as a screen refetching just after sign-out, do not.
+    if (
+      response.status === 401 &&
+      requestUsesBearerAuth(options) &&
+      request.headers.get("Authorization")?.startsWith("Bearer ")
+    ) {
       void handleUnauthorized();
     }
 
