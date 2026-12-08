@@ -1,6 +1,7 @@
 import type {
   AdminBrandRequest,
   AdminShare,
+  AdminStats,
   AdminUser,
   BrandRequestList,
   ShareList,
@@ -67,4 +68,24 @@ export function shareList(
   overrides: Partial<ShareList> = {},
 ): ShareList {
   return { items, total: items.length, limit: 50, offset: 0, ...overrides };
+}
+
+export function adminStats(overrides: Partial<AdminStats> = {}): AdminStats {
+  return {
+    users: { total: 1284, verified: 1000, pendingDeletion: 3, withCards: 900 },
+    cards: { total: 4000, branded: 3000, neverViewed: 250 },
+    usage: { totalViews: 12900, activeUsers7d: 300, activeUsers30d: 640 },
+    sharing: {
+      cardShares: 40,
+      accountShares: 12,
+      usersSharing: 30,
+      pendingInvites: 5,
+    },
+    topBrands: [{ id: "brand-1", name: "Coffee Club", cards: 120 }],
+    weekly: [
+      { weekStart: "2026-11-30", signups: 20, cardsAdded: 55 },
+      { weekStart: "2026-12-07", signups: 8, cardsAdded: 21 },
+    ],
+    ...overrides,
+  };
 }

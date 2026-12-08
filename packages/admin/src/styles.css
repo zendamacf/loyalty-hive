@@ -14,6 +14,14 @@
   --on-primary: #0d1b2a;
   --error: #ef4444;
   --success: #22c55e;
+  /* Charts use the brand color in both themes. */
+  --chart-accent: var(--primary);
+  --chart-track: color-mix(in srgb, var(--primary) 25%, var(--surface));
+  --chart-baseline: color-mix(
+    in srgb,
+    var(--text-secondary) 50%,
+    var(--border)
+  );
 
   --radius-md: 12px;
 
@@ -302,4 +310,257 @@ td.url {
   gap: 0.5rem;
   margin-top: 1rem;
   color: var(--text-secondary);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.chart-card h3 {
+  margin: 1.25rem 0 0.75rem;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.stat-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: 0.75rem;
+  margin: 0 0 1.5rem;
+}
+
+.stat-tile,
+.chart-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.stat-tile {
+  padding: 1rem;
+}
+
+.stat-tile dt {
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+.stat-tile dd {
+  margin: 0;
+}
+
+.stat-value {
+  font-size: 28px;
+  font-weight: 600;
+}
+
+.stat-detail {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.chart-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(30rem, 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+
+.chart-card {
+  margin: 0;
+  padding: 1rem 1.25rem 1.25rem;
+}
+
+.chart-card figcaption {
+  margin-bottom: 1rem;
+  font-weight: 600;
+}
+
+/* Column chart. Tick labels sit in the left padding of the plot. */
+.column-plot {
+  position: relative;
+  height: 180px;
+  margin: 1.5rem 0 0 2.75rem;
+}
+
+.gridline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px solid var(--border);
+}
+
+.gridline.baseline {
+  border-top-color: var(--chart-baseline);
+}
+
+.tick {
+  position: absolute;
+  right: calc(100% + 0.5rem);
+  transform: translateY(-50%);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.columns {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+
+.column-slot {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: none;
+  cursor: default;
+}
+
+.column-slot:focus-visible {
+  outline-offset: -2px;
+}
+
+.column {
+  display: block;
+  width: min(24px, 60%);
+  border-radius: 4px 4px 0 0;
+  background: var(--chart-accent);
+}
+
+.column.active {
+  opacity: 0.75;
+}
+
+.column-value,
+.chart-tooltip {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.column-value {
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-tooltip {
+  z-index: 1;
+  display: grid;
+  padding: 0.4rem 0.6rem;
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.12);
+  font-size: 12px;
+  pointer-events: none;
+}
+
+.chart-tooltip strong {
+  font-size: 15px;
+}
+
+.chart-tooltip span {
+  color: var(--text-secondary);
+}
+
+.column-labels {
+  display: flex;
+  margin: 0.4rem 0 0 2.75rem;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.column-labels span {
+  flex: 1;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* Meter list. */
+.meter-list,
+.ranked-bars {
+  display: grid;
+  gap: 0.9rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.meter-text {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1rem;
+  margin-bottom: 0.35rem;
+  font-size: 14px;
+}
+
+.meter-count {
+  display: block;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.meter-track {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--chart-track);
+  overflow: hidden;
+}
+
+.meter-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--chart-accent);
+}
+
+/* Ranked bars. */
+.ranked-bars {
+  gap: 0.5rem;
+}
+
+.ranked-bars li {
+  display: grid;
+  grid-template-columns: minmax(6rem, 10rem) 1fr;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 14px;
+}
+
+.ranked-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ranked-bar-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.ranked-bar {
+  height: 16px;
+  min-width: 2px;
+  border-radius: 0 4px 4px 0;
+  background: var(--chart-accent);
+}
+
+.ranked-value {
+  font-variant-numeric: tabular-nums;
 }

@@ -162,3 +162,35 @@ export function listShares(params: {
   if (params.status) query.set("status", params.status);
   return request<ShareList>(`/shares?${query}`);
 }
+
+/** Totals for the dashboard. Active means not deleted. */
+export type AdminStats = {
+  users: {
+    /** Users that did not delete the account. */
+    total: number;
+    verified: number;
+    pendingDeletion: number;
+    /** Users with at least one active card. */
+    withCards: number;
+  };
+  cards: { total: number; branded: number; neverViewed: number };
+  usage: {
+    totalViews: number;
+    /** Users that opened a card in the last 7 or 30 days. */
+    activeUsers7d: number;
+    activeUsers30d: number;
+  };
+  sharing: {
+    cardShares: number;
+    accountShares: number;
+    usersSharing: number;
+    pendingInvites: number;
+  };
+  topBrands: { id: string; name: string; cards: number }[];
+  /** Oldest first. `weekStart` is a Monday, `YYYY-MM-DD`. */
+  weekly: { weekStart: string; signups: number; cardsAdded: number }[];
+};
+
+export function getStats(): Promise<AdminStats> {
+  return request<AdminStats>("/stats");
+}
