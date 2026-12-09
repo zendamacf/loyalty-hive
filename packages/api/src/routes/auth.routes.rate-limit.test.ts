@@ -2,34 +2,23 @@ import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { randomUUID } from "node:crypto";
 
 import { apiKeyHeaders, createApiRouterApp } from "../../test/create-app";
+import { setRateLimitForTests } from "../common/rate-limit-config";
 import { rateLimitStore } from "../common/rate-limit-store";
 
 const TEST_EMAIL = "auth.test@example.com";
 const VALID_SIGNUP_PASSWORD = "ValidPass1234";
 
 describe("[Integration] auth route rate limits", () => {
-  const envBackup = {
-    loginIpMax: process.env.RATE_LIMIT_AUTH_LOGIN_IP_MAX,
-    loginEmailMax: process.env.RATE_LIMIT_AUTH_LOGIN_EMAIL_MAX,
-    signupIpMax: process.env.RATE_LIMIT_AUTH_SIGNUP_IP_MAX,
-  };
-
   beforeEach(() => {
     rateLimitStore.reset();
-    process.env.RATE_LIMIT_AUTH_LOGIN_IP_MAX = "10000";
-    process.env.RATE_LIMIT_AUTH_LOGIN_EMAIL_MAX = "10000";
-    process.env.RATE_LIMIT_AUTH_SIGNUP_IP_MAX = "10000";
   });
 
   afterEach(() => {
-    process.env.RATE_LIMIT_AUTH_LOGIN_IP_MAX = envBackup.loginIpMax;
-    process.env.RATE_LIMIT_AUTH_LOGIN_EMAIL_MAX = envBackup.loginEmailMax;
-    process.env.RATE_LIMIT_AUTH_SIGNUP_IP_MAX = envBackup.signupIpMax;
     rateLimitStore.reset();
   });
 
   it("returns 429 when login attempts exceed the per-IP limit", async () => {
-    process.env.RATE_LIMIT_AUTH_LOGIN_IP_MAX = "2";
+    setRateLimitForTests("auth:login:ip", 2);
     const app = createApiRouterApp();
 
     const body = JSON.stringify({
@@ -72,7 +61,7 @@ describe("[Integration] auth route rate limits", () => {
   });
 
   it("returns 429 when login attempts exceed the per-email limit", async () => {
-    process.env.RATE_LIMIT_AUTH_LOGIN_EMAIL_MAX = "2";
+    setRateLimitForTests("auth:login:email", 2);
     const app = createApiRouterApp();
 
     const body = JSON.stringify({
@@ -115,7 +104,7 @@ describe("[Integration] auth route rate limits", () => {
   });
 
   it("returns 429 when signup attempts exceed the per-IP limit", async () => {
-    process.env.RATE_LIMIT_AUTH_SIGNUP_IP_MAX = "2";
+    setRateLimitForTests("auth:signup:ip", 2);
     const app = createApiRouterApp();
 
     const headers = apiKeyHeaders({
@@ -149,6 +138,7 @@ describe("[Integration] auth route rate limits", () => {
   });
 
   it("returns 429 when resend verification exceeds the per-email limit", async () => {
+    setRateLimitForTests("auth:resend-verification:email", 3);
     const app = createApiRouterApp();
 
     const body = JSON.stringify({ email: "resend.limit@example.com" });

@@ -1,10 +1,16 @@
 import "./env";
 
+import { afterEach } from "bun:test";
 import { resolve } from "node:path";
 
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { Pool } from "pg";
+
+import {
+  disableRateLimitsForTests,
+  resetRateLimitOverrides,
+} from "../src/common/rate-limit-config";
 
 const testDatabaseUrl = resolveTestDatabaseUrl();
 
@@ -14,16 +20,10 @@ process.env.JWT_ACCESS_SECRET ??= "test-secret";
 process.env.ADMIN_JWT_SECRET ??= "test-admin-secret-0123456789abcdef";
 process.env.BASE_URL ??= "https://api.test";
 process.env.FILE_STORAGE_URL ??= "https://cdn.test/";
-process.env.RATE_LIMIT_AUTH_LOGIN_IP_MAX ??= "10000";
-process.env.RATE_LIMIT_AUTH_LOGIN_EMAIL_MAX ??= "10000";
-process.env.RATE_LIMIT_AUTH_SIGNUP_IP_MAX ??= "10000";
-process.env.RATE_LIMIT_AUTH_DELETE_ACCOUNT_MAX ??= "10000";
-process.env.RATE_LIMIT_AUTH_FORGOT_PASSWORD_IP_MAX ??= "10000";
-process.env.RATE_LIMIT_AUTH_FORGOT_PASSWORD_EMAIL_MAX ??= "10000";
-process.env.RATE_LIMIT_AUTH_RESET_PASSWORD_IP_MAX ??= "10000";
-process.env.RATE_LIMIT_ADMIN_LOGIN_IP_MAX ??= "10000";
-process.env.RATE_LIMIT_ADMIN_LOGIN_EMAIL_MAX ??= "10000";
-process.env.RATE_LIMIT_SHARE_CREATE_IP_MAX ??= "10000";
+
+// Tests that check a 429 turn one limit back on with `setRateLimitForTests`.
+disableRateLimitsForTests();
+afterEach(resetRateLimitOverrides);
 
 await migrateDatabase(testDatabaseUrl);
 

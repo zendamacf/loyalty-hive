@@ -1,48 +1,47 @@
-const DEFAULT_WINDOW_MS = 60_000;
+const WINDOW_MS = 60_000;
 
-/**
- * Rate limits for each scope. `env` is the start of the env vars that
- * override the defaults: `RATE_LIMIT_<env>_MAX` and `RATE_LIMIT_<env>_WINDOW_MS`.
- */
+/** Requests allowed per scope in each 60-second window. Not configurable. */
 const RATE_LIMITS = {
-  "auth:login:ip": { env: "AUTH_LOGIN_IP", max: 10 },
-  "auth:login:email": { env: "AUTH_LOGIN_EMAIL", max: 5 },
-  "auth:signup:ip": { env: "AUTH_SIGNUP_IP", max: 5 },
-  "auth:resend-verification:ip": { env: "AUTH_RESEND_VERIFICATION_IP", max: 5 },
-  "auth:resend-verification:email": {
-    env: "AUTH_RESEND_VERIFICATION_EMAIL",
-    max: 3,
-  },
-  "auth:forgot-password:ip": { env: "AUTH_FORGOT_PASSWORD_IP", max: 5 },
-  "auth:forgot-password:email": { env: "AUTH_FORGOT_PASSWORD_EMAIL", max: 3 },
-  "auth:reset-password:ip": { env: "AUTH_RESET_PASSWORD_IP", max: 10 },
-  "auth:delete-account:user": { env: "AUTH_DELETE_ACCOUNT", max: 5 },
-  "admin:login:ip": { env: "ADMIN_LOGIN_IP", max: 5 },
-  "admin:login:email": { env: "ADMIN_LOGIN_EMAIL", max: 5 },
-  "share:create:ip": { env: "SHARE_CREATE_IP", max: 10 },
-} as const;
+  "auth:login:ip": 10,
+  "auth:login:email": 5,
+  "auth:signup:ip": 5,
+  "auth:resend-verification:ip": 5,
+  "auth:resend-verification:email": 3,
+  "auth:forgot-password:ip": 5,
+  "auth:forgot-password:email": 3,
+  "auth:reset-password:ip": 10,
+  "auth:delete-account:user": 5,
+  "admin:login:ip": 5,
+  "admin:login:email": 5,
+  "share:create:ip": 10,
+} satisfies Record<string, number>;
 
 export type RateLimitScope = keyof typeof RATE_LIMITS;
 
-function parsePositiveInt(name: string, defaultValue: number): number {
-  const raw = process.env[name];
-  if (raw === undefined || raw.trim() === "") return defaultValue;
-  const parsed = Number.parseInt(raw, 10);
-  if (!Number.isFinite(parsed) || parsed < 1) return defaultValue;
-  return parsed;
+let disabledForTests = false;
+const overrides = new Map<RateLimitScope, number>();
+
+/** Returns the limit for a scope, or `null` when the scope is not limited. */
+export function getRateLimit(
+  scope: RateLimitScope,
+): { max: number; windowMs: number } | null {
+  const override = overrides.get(scope);
+  if (override !== undefined) return { max: override, windowMs: WINDOW_MS };
+  if (disabledForTests) return null;
+  return { max: RATE_LIMITS[scope], windowMs: WINDOW_MS };
 }
 
-/** Reads the env vars on each call, so tests can change a limit. */
-export function getRateLimit(scope: RateLimitScope): {
-  max: number;
-  windowMs: number;
-} {
-  const { env, max } = RATE_LIMITS[scope];
-  return {
-    max: parsePositiveInt(`RATE_LIMIT_${env}_MAX`, max),
-    windowMs: parsePositiveInt(
-      `RATE_LIMIT_${env}_WINDOW_MS`,
-      DEFAULT_WINDOW_MS,
-    ),
-  };
+/** Tests only: turns off every scope that has no override. */
+export function disableRateLimitsForTests(): void {
+  disabledForTests = true;
+}
+
+/** Tests only: sets a limit for one scope, even when limits are off. */
+export function setRateLimitForTests(scope: RateLimitScope, max: number): void {
+  overrides.set(scope, max);
+}
+
+/** Tests only: removes the limits set with `setRateLimitForTests`. */
+export function resetRateLimitOverrides(): void {
+  overrides.clear();
 }

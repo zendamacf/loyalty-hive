@@ -22,8 +22,13 @@ function rateLimit(
   key: RateLimitKey,
 ): MiddlewareHandler {
   return async (c, next) => {
-    const { max, windowMs } = getRateLimit(scope);
-    const result = rateLimitStore.consume(`${scope}:${key(c)}`, max, windowMs);
+    const limit = getRateLimit(scope);
+    if (!limit) return next();
+    const result = rateLimitStore.consume(
+      `${scope}:${key(c)}`,
+      limit.max,
+      limit.windowMs,
+    );
     if (!result.allowed) {
       c.header("Retry-After", String(result.retryAfterSec));
       throw TooManyRequests("Too many requests");

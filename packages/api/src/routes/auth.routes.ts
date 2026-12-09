@@ -136,7 +136,7 @@ const app = new Hono<AuthEnv>()
     requireApiKey,
     describeRoute({
       description:
-        "Sign in with email and password; returns a short-lived JWT access token (lifetime via `JWT_ACCESS_TTL`, default 7d). There is no refresh token — sign in again after expiry. Rate limits (defaults): 10 requests/minute per IP and 5/minute per email (see `RATE_LIMIT_AUTH_*` env vars).",
+        "Sign in with email and password; returns a short-lived JWT access token (lifetime via `JWT_ACCESS_TTL`, default 7d). There is no refresh token — sign in again after expiry. Rate limits: 10 requests/minute per IP and 5/minute per email.",
       security: [{ apiKeyAuth: [] }],
       responses: {
         200: jsonResponse("Successful response", loginResponseSchema),
@@ -194,7 +194,7 @@ const app = new Hono<AuthEnv>()
     requireApiKey,
     describeRoute({
       description:
-        "Create a new user account and send a verification email. Rate limit (default): 5 signups/minute per IP (see `RATE_LIMIT_AUTH_*` env vars).",
+        "Create a new user account and send a verification email. Rate limit: 5 signups/minute per IP.",
       security: [{ apiKeyAuth: [] }],
       responses: {
         201: jsonResponse("Account created", signupResponseSchema),

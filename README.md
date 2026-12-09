@@ -38,7 +38,7 @@ OpenAPI (`/doc`) and Swagger UI (`/`) are available when `NODE_ENV` is not `prod
 
 ### Rate limiting
 
-Auth routes enforce in-app limits (in-memory per API process): login by IP and email, signup by IP. Configure with `RATE_LIMIT_AUTH_*` in `.env` (see [`.env.example`](packages/api/.env.example)). For multi-instance or VPS deployments, you can add stricter limits at the edge (nginx, Cloudflare) in addition to these defaults.
+The API has built-in rate limits (in memory, per API process) on login, signup, verification emails, password reset, account deletion, admin login, and share invites. They are not configurable; see [`rate-limit-config.ts`](packages/api/src/common/rate-limit-config.ts). For multi-instance or VPS deployments, you can add stricter limits at the edge (nginx, Cloudflare).
 
 ## Releases
 
