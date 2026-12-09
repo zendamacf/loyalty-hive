@@ -1,5 +1,21 @@
 # @loyalty-hive/app
 
+## 1.6.0
+
+### Minor Changes
+
+- 4a7641b: Share a card with another LoyaltyHive account.
+- bae6ebe, d3500a1, 7738eb7: Add a Sharing screen in Settings. You can share all your cards, see your shares, and stop or leave a share. Invites can also be accepted or declined in the app.
+
+### Patch Changes
+
+- e93ebef: Screen brightness goes back to normal when you leave the app from a card code.
+- e93ebef: A card you edit shows the change at once.
+- e93ebef: The app no longer asks for microphone access.
+- e93ebef: Open your cards when the app starts offline, instead of a blank screen.
+- e93ebef: Signing out now always removes your session, even if another step fails, and no longer shows a "session expired" message.
+- b81ddbc: Updated bun-types, dotenv, hono, @biomejs/biome, @react-navigation/native, @sentry/react-native, @tanstack/react-query, i18next, lucide-react-native, react-i18next, react-native-actions-sheet, react-native-qrcode-svg, react-native-safe-area-context, @testing-library/react-native, test-renderer (version-update:semver-major).
+
 ## 1.5.0
 
 ### Minor Changes
