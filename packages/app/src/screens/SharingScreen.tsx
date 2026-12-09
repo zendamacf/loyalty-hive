@@ -6,9 +6,9 @@ import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { Button } from "@/components/Button";
 import { CloseButton } from "@/components/CloseButton";
 import { DataLoadStatus } from "@/components/DataLoadStatus";
-import { FormGroup } from "@/components/FormGroup";
 import { ScreenHeader } from "@/components/ScreenHeader";
 import { ScreenShell } from "@/components/ScreenShell";
+import { ShareList } from "@/components/ShareList";
 import { Routes } from "@/constants/routes.constants";
 import { useCards } from "@/hooks/useCards";
 import { I18nNamespace } from "@/i18n/i18n.constants";
@@ -33,7 +33,7 @@ import {
 import { resolveCardHeadings } from "@/lib/cardHeadings";
 import { getErrorMessage } from "@/lib/getErrorMessage";
 import { showShareCardSheet } from "@/sheets";
-import { radius, spacing, typography } from "@/theme/theme";
+import { spacing, typography } from "@/theme/theme";
 import { useTheme } from "@/theme/useTheme";
 
 type RowAction = {
@@ -104,40 +104,6 @@ const RowActionButton = ({
   );
 };
 
-const ShareRow = ({ row, showDivider }: { row: Row; showDivider: boolean }) => {
-  const { theme } = useTheme();
-
-  return (
-    <View
-      style={[
-        styles.row,
-        showDivider && [styles.rowDivider, { borderTopColor: theme.border }],
-      ]}
-    >
-      <View style={styles.rowText}>
-        <Text
-          numberOfLines={1}
-          style={[typography.body, { color: theme.textPrimary }]}
-        >
-          {row.email}
-        </Text>
-        <Text style={[typography.caption, { color: theme.textSecondary }]}>
-          {row.what}
-        </Text>
-      </View>
-      <View style={styles.rowActions}>
-        {row.actions.map((action) => (
-          <RowActionButton
-            key={action.label}
-            action={action}
-            email={row.email}
-          />
-        ))}
-      </View>
-    </View>
-  );
-};
-
 const Section = ({
   label,
   rows,
@@ -145,30 +111,21 @@ const Section = ({
 }: {
   label: string;
   rows: Row[];
-  emptyText: string;
-}) => {
-  const { theme } = useTheme();
-  return (
-    <FormGroup label={label}>
-      {rows.length === 0 ? (
-        <Text style={[typography.body, { color: theme.textSecondary }]}>
-          {emptyText}
-        </Text>
-      ) : (
-        <View
-          style={[
-            styles.list,
-            { borderColor: theme.border, backgroundColor: theme.surface },
-          ]}
-        >
-          {rows.map((row, index) => (
-            <ShareRow key={row.id} row={row} showDivider={index > 0} />
-          ))}
-        </View>
-      )}
-    </FormGroup>
-  );
-};
+  emptyText?: string;
+}) => (
+  <ShareList
+    label={label}
+    emptyText={emptyText}
+    rows={rows.map((row) => ({
+      id: row.id,
+      email: row.email,
+      detail: row.what,
+      actions: row.actions.map((action) => (
+        <RowActionButton key={action.label} action={action} email={row.email} />
+      )),
+    }))}
+  />
+);
 
 export const SharingScreen = () => {
   const { t } = useTranslation(I18nNamespace.Sharing);
@@ -333,11 +290,7 @@ export const SharingScreen = () => {
         >
           <View style={styles.sections}>
             {invitesForYou.length > 0 ? (
-              <Section
-                label={t("invitesForYou")}
-                rows={invitesForYou}
-                emptyText=""
-              />
+              <Section label={t("invitesForYou")} rows={invitesForYou} />
             ) : null}
             <Section
               label={t("sharedByYou")}
@@ -359,30 +312,6 @@ export const SharingScreen = () => {
 const styles = StyleSheet.create({
   sections: {
     gap: spacing.lg,
-  },
-  list: {
-    borderWidth: 1,
-    borderRadius: radius.md,
-    overflow: "hidden",
-  },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    minHeight: 56,
-  },
-  rowDivider: {
-    borderTopWidth: 1,
-  },
-  rowText: {
-    flex: 1,
-    gap: 2,
-  },
-  rowActions: {
-    flexDirection: "row",
-    gap: spacing.md,
   },
   footer: {
     paddingTop: spacing.md,
