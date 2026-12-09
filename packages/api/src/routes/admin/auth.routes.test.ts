@@ -13,6 +13,7 @@ import {
   ADMIN_SESSION_COOKIE_PATH,
   BCRYPT_COST,
 } from "../../common/constants";
+import { setRateLimitForTests } from "../../common/rate-limit-config";
 import { db } from "../../db/client";
 import { adminUsers } from "../../db/schema";
 
@@ -136,21 +137,16 @@ describe("POST /api/v1/admin/auth/login", () => {
   });
 
   it("returns 429 after too many attempts for one email", async () => {
-    const original = process.env.RATE_LIMIT_ADMIN_LOGIN_EMAIL_MAX;
-    process.env.RATE_LIMIT_ADMIN_LOGIN_EMAIL_MAX = "2";
-    try {
-      const body = {
-        email: "admin-rate-limit@example.com",
-        password: PASSWORD,
-      };
-      expect((await login(body)).status).toBe(401);
-      expect((await login(body)).status).toBe(401);
-      const limited = await login(body);
-      expect(limited.status).toBe(429);
-      expect(limited.headers.get("retry-after")).not.toBeNull();
-    } finally {
-      process.env.RATE_LIMIT_ADMIN_LOGIN_EMAIL_MAX = original;
-    }
+    setRateLimitForTests("admin:login:email", 2);
+    const body = {
+      email: "admin-rate-limit@example.com",
+      password: PASSWORD,
+    };
+    expect((await login(body)).status).toBe(401);
+    expect((await login(body)).status).toBe(401);
+    const limited = await login(body);
+    expect(limited.status).toBe(429);
+    expect(limited.headers.get("retry-after")).not.toBeNull();
   });
 });
 

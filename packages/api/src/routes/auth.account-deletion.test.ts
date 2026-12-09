@@ -15,6 +15,7 @@ import {
   ACCOUNT_PENDING_DELETION_EMAIL_MESSAGE,
   INCORRECT_PASSWORD_MESSAGE,
 } from "../common/error";
+import { setRateLimitForTests } from "../common/rate-limit-config";
 import { hashToken } from "../common/tokens";
 import { db } from "../db/client";
 import { brandRequests, cards, users } from "../db/schema";
@@ -202,23 +203,14 @@ describe("DELETE /auth/me", () => {
 
 describe("DELETE /auth/me rate limit", () => {
   it("returns 429 after too many attempts for one user", async () => {
-    const previous = process.env.RATE_LIMIT_AUTH_DELETE_ACCOUNT_MAX;
-    process.env.RATE_LIMIT_AUTH_DELETE_ACCOUNT_MAX = "2";
+    setRateLimitForTests("auth:delete-account:user", 2);
     const token = await signTestToken(OTHER_USER_ID);
-    try {
-      const first = await deleteMe("WrongPassword123", token);
-      const second = await deleteMe("WrongPassword123", token);
-      const third = await deleteMe("WrongPassword123", token);
-      expect([first.status, second.status, third.status]).toEqual([
-        403, 403, 429,
-      ]);
-    } finally {
-      if (previous === undefined) {
-        delete process.env.RATE_LIMIT_AUTH_DELETE_ACCOUNT_MAX;
-      } else {
-        process.env.RATE_LIMIT_AUTH_DELETE_ACCOUNT_MAX = previous;
-      }
-    }
+    const first = await deleteMe("WrongPassword123", token);
+    const second = await deleteMe("WrongPassword123", token);
+    const third = await deleteMe("WrongPassword123", token);
+    expect([first.status, second.status, third.status]).toEqual([
+      403, 403, 429,
+    ]);
   });
 });
 
