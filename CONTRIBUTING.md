@@ -188,7 +188,8 @@ bun run lint
 bun run lint:fix
 bun run typecheck
 bun run test
-bun run doctor        # Native dep + expo-doctor checks
+bun run doctor        # Native dep, RN runtime and expo-doctor checks, against the locked Expo SDK
+bun run doctor:latest # expo-doctor against the versions Expo recommends today
 ```
 
 **Admin** (`packages/admin`):
@@ -213,6 +214,7 @@ Pull request checks run automatically:
 |----------|-------------|--------------|
 | [`api-pr-checks.yml`](.github/workflows/api-pr-checks.yml) | `packages/api/**` | lint, typecheck, test (with coverage), Docker smoke tests |
 | [`app-pr-checks.yml`](.github/workflows/app-pr-checks.yml) | `packages/app/**` | version sync check, lint, typecheck, test (with coverage), doctor |
+| [`app-expo-drift.yml`](.github/workflows/app-expo-drift.yml) | Weekly schedule | `doctor:latest`; opens an issue when Expo recommends newer versions |
 | [`admin-pr-checks.yml`](.github/workflows/admin-pr-checks.yml) | `packages/admin/**` | lint, typecheck, test, build |
 
 Coverage thresholds live in each package's `bunfig.toml` and are enforced in CI.
