@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, Text, View } from "react-native";
@@ -7,10 +7,12 @@ import { useSheetPayload, useSheetRef } from "react-native-actions-sheet";
 import { Button } from "@/components/Button";
 import { Form } from "@/components/Form";
 import { FormGroup } from "@/components/FormGroup";
+import { ShareList } from "@/components/ShareList";
 import { TextField } from "@/components/TextField";
 import { I18nNamespace } from "@/i18n/i18n.constants";
 import { AnalyticsEvents, trackAppEvent } from "@/lib/analytics";
 import {
+  getApiV1SharesOutgoingOptions,
   getApiV1SharesOutgoingQueryKey,
   postApiV1SharesMutation,
 } from "@/lib/api-client";
@@ -25,7 +27,7 @@ import { SheetIds } from "./sheetIds";
 const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;
 
 export const ShareCardSheet = () => {
-  const { t } = useTranslation(I18nNamespace.Cards);
+  const { t } = useTranslation([I18nNamespace.Cards, I18nNamespace.Sharing]);
   const { theme } = useTheme();
   const sheetRef = useSheetRef(SheetIds.SHARE_CARD);
   const { cardId } = useSheetPayload(SheetIds.SHARE_CARD) ?? {};
@@ -43,6 +45,35 @@ export const ShareCardSheet = () => {
       });
     },
   });
+
+  const outgoing = useQuery(getApiV1SharesOutgoingOptions());
+  // People who can already see this card: a share of this card, or of the
+  // whole account. For the account sheet, only account shares count.
+  const covers = (item: { scope: "card" | "account"; cardId: string | null }) =>
+    item.scope === "account" || (!!cardId && item.cardId === cardId);
+  const alreadySharedWith = [
+    ...(outgoing.data?.shares ?? []).map((share) => ({
+      ...share,
+      pending: false,
+    })),
+    ...(outgoing.data?.invites ?? []).map((invite) => ({
+      ...invite,
+      pending: true,
+    })),
+  ]
+    .filter(covers)
+    .map((item) => ({
+      id: item.id,
+      email: item.email,
+      detail: [
+        cardId && item.scope === "account"
+          ? t("allCards", { ns: I18nNamespace.Sharing })
+          : null,
+        item.pending ? t("shareStatusPending") : t("shareStatusShared"),
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    }));
 
   const trimmedEmail = email.trim();
   const canSend = EMAIL_PATTERN.test(trimmedEmail) && !isPending;
@@ -122,6 +153,12 @@ export const ShareCardSheet = () => {
               }}
             />
           </FormGroup>
+          {alreadySharedWith.length > 0 ? (
+            <ShareList
+              label={t("shareAlreadyLabel")}
+              rows={alreadySharedWith}
+            />
+          ) : null}
         </Form>
       )}
     </ActionSheetFrame>
