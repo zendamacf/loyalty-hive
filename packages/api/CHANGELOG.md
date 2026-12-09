@@ -1,5 +1,28 @@
 # @loyalty-hive/api
 
+## 2.0.0
+
+### Major Changes
+
+- 487a4ea: Rate limits are now built in and can no longer be configured.
+
+### Minor Changes
+
+- 35ec19c: Add a Dashboard as the admin panel home page. It shows statistics for usage of the app.
+- 359fb80: Add card sharing. A user can share one card, or all their cards (also cards added later), with another existing account. The recipient gets an email with a link that works one time and expires after 7 days.
+- 7738eb7: Show pending share invites to the recipient, who can accept or decline them in the app, also when the invite email was not sent.
+- 38d55c3, 663b5ec: Add a Shares page to the admin panel. It lists shares and shows if each share is for one card or the whole account. Pending invites do not show the recipient email.
+
+### Patch Changes
+
+- 9209741: Reject request bodies over 16 KB (413). A new card needs a card number of 1 to 4,096 characters, and a card label can have at most 200 characters. A brand request URL must start with `http` or `https`.
+- 9209741: The API no longer starts when `JWT_ACCESS_SECRET` is not set. Before, it started, and sign-in then failed.
+- 9209741: Fix an error when adding a card for a requested brand after you deleted the earlier card for that request.
+- 9209741: Keep the tokens from email links out of the server logs and error reports.
+- 9209741: Opening an email verification link a second time no longer shows an error. The link keeps working until it expires.
+- f799a26: Keep card view stats for each user in a new `card_views` table. The migration copies the current stats from `cards` and then removes the `view_count` and `last_viewed_at` columns. The API responses do not change.
+- b81ddbc: Updated bun-types, @hono/standard-validator, @hono/swagger-ui, dotenv, drizzle-orm, hono, hono-openapi, zod, @biomejs/biome, @types/node (version-update:semver-major).
+
 ## 1.5.0
 
 ### Minor Changes
