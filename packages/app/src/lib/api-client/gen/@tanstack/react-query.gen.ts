@@ -3,11 +3,11 @@
 import { queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { deleteApiV1AuthMe, deleteApiV1CardsById, deleteApiV1SharesById, deleteApiV1SharesInvitesById, getApiV1AuthMe, getApiV1Brands, getApiV1Cards, getApiV1CardsById, getApiV1SharesIncoming, getApiV1SharesIncomingInvites, getApiV1SharesOutgoing, type Options, patchApiV1CardsById, postApiV1AuthForgotPassword, postApiV1AuthLogin, postApiV1AuthResendVerification, postApiV1AuthResetPassword, postApiV1AuthSignup, postApiV1AuthVerifyEmail, postApiV1BrandRequests, postApiV1Cards, postApiV1CardsByIdView, postApiV1Shares, postApiV1SharesAccept, postApiV1SharesInvitesByIdAccept, postApiV1SharesInvitesByIdDecline, postApiV1SharesPreview } from '../sdk.gen';
-import type { DeleteApiV1AuthMeData, DeleteApiV1AuthMeError, DeleteApiV1AuthMeResponse, DeleteApiV1CardsByIdData, DeleteApiV1CardsByIdError, DeleteApiV1CardsByIdResponse, DeleteApiV1SharesByIdData, DeleteApiV1SharesByIdError, DeleteApiV1SharesByIdResponse, DeleteApiV1SharesInvitesByIdData, DeleteApiV1SharesInvitesByIdError, DeleteApiV1SharesInvitesByIdResponse, GetApiV1AuthMeData, GetApiV1AuthMeError, GetApiV1AuthMeResponse, GetApiV1BrandsData, GetApiV1BrandsError, GetApiV1BrandsResponse, GetApiV1CardsByIdData, GetApiV1CardsByIdError, GetApiV1CardsByIdResponse, GetApiV1CardsData, GetApiV1CardsError, GetApiV1CardsResponse, GetApiV1SharesIncomingData, GetApiV1SharesIncomingError, GetApiV1SharesIncomingInvitesData, GetApiV1SharesIncomingInvitesError, GetApiV1SharesIncomingInvitesResponse, GetApiV1SharesIncomingResponse, GetApiV1SharesOutgoingData, GetApiV1SharesOutgoingError, GetApiV1SharesOutgoingResponse, PatchApiV1CardsByIdData, PatchApiV1CardsByIdError, PatchApiV1CardsByIdResponse, PostApiV1AuthForgotPasswordData, PostApiV1AuthForgotPasswordError, PostApiV1AuthForgotPasswordResponse, PostApiV1AuthLoginData, PostApiV1AuthLoginError, PostApiV1AuthLoginResponse, PostApiV1AuthResendVerificationData, PostApiV1AuthResendVerificationError, PostApiV1AuthResendVerificationResponse, PostApiV1AuthResetPasswordData, PostApiV1AuthResetPasswordError, PostApiV1AuthResetPasswordResponse, PostApiV1AuthSignupData, PostApiV1AuthSignupError, PostApiV1AuthSignupResponse, PostApiV1AuthVerifyEmailData, PostApiV1AuthVerifyEmailError, PostApiV1AuthVerifyEmailResponse, PostApiV1BrandRequestsData, PostApiV1BrandRequestsError, PostApiV1BrandRequestsResponse, PostApiV1CardsByIdViewData, PostApiV1CardsByIdViewError, PostApiV1CardsByIdViewResponse, PostApiV1CardsData, PostApiV1CardsError, PostApiV1CardsResponse, PostApiV1SharesAcceptData, PostApiV1SharesAcceptError, PostApiV1SharesAcceptResponse, PostApiV1SharesData, PostApiV1SharesError, PostApiV1SharesInvitesByIdAcceptData, PostApiV1SharesInvitesByIdAcceptError, PostApiV1SharesInvitesByIdAcceptResponse, PostApiV1SharesInvitesByIdDeclineData, PostApiV1SharesInvitesByIdDeclineError, PostApiV1SharesInvitesByIdDeclineResponse, PostApiV1SharesPreviewData, PostApiV1SharesPreviewError, PostApiV1SharesPreviewResponse, PostApiV1SharesResponse } from '../types.gen';
+import { deleteApiV1AuthMe, deleteApiV1CardsById, deleteApiV1SharesById, deleteApiV1SharesInvitesById, getApiV1AuthMe, getApiV1Brands, getApiV1Cards, getApiV1CardsById, getApiV1MetaAppVersion, getApiV1SharesIncoming, getApiV1SharesIncomingInvites, getApiV1SharesOutgoing, type Options, patchApiV1CardsById, postApiV1AuthForgotPassword, postApiV1AuthLogin, postApiV1AuthResendVerification, postApiV1AuthResetPassword, postApiV1AuthSignup, postApiV1AuthVerifyEmail, postApiV1BrandRequests, postApiV1Cards, postApiV1CardsByIdView, postApiV1Shares, postApiV1SharesAccept, postApiV1SharesInvitesByIdAccept, postApiV1SharesInvitesByIdDecline, postApiV1SharesPreview } from '../sdk.gen';
+import type { DeleteApiV1AuthMeData, DeleteApiV1AuthMeError, DeleteApiV1AuthMeResponse, DeleteApiV1CardsByIdData, DeleteApiV1CardsByIdError, DeleteApiV1CardsByIdResponse, DeleteApiV1SharesByIdData, DeleteApiV1SharesByIdError, DeleteApiV1SharesByIdResponse, DeleteApiV1SharesInvitesByIdData, DeleteApiV1SharesInvitesByIdError, DeleteApiV1SharesInvitesByIdResponse, GetApiV1AuthMeData, GetApiV1AuthMeError, GetApiV1AuthMeResponse, GetApiV1BrandsData, GetApiV1BrandsError, GetApiV1BrandsResponse, GetApiV1CardsByIdData, GetApiV1CardsByIdError, GetApiV1CardsByIdResponse, GetApiV1CardsData, GetApiV1CardsError, GetApiV1CardsResponse, GetApiV1MetaAppVersionData, GetApiV1MetaAppVersionError, GetApiV1MetaAppVersionResponse, GetApiV1SharesIncomingData, GetApiV1SharesIncomingError, GetApiV1SharesIncomingInvitesData, GetApiV1SharesIncomingInvitesError, GetApiV1SharesIncomingInvitesResponse, GetApiV1SharesIncomingResponse, GetApiV1SharesOutgoingData, GetApiV1SharesOutgoingError, GetApiV1SharesOutgoingResponse, PatchApiV1CardsByIdData, PatchApiV1CardsByIdError, PatchApiV1CardsByIdResponse, PostApiV1AuthForgotPasswordData, PostApiV1AuthForgotPasswordError, PostApiV1AuthForgotPasswordResponse, PostApiV1AuthLoginData, PostApiV1AuthLoginError, PostApiV1AuthLoginResponse, PostApiV1AuthResendVerificationData, PostApiV1AuthResendVerificationError, PostApiV1AuthResendVerificationResponse, PostApiV1AuthResetPasswordData, PostApiV1AuthResetPasswordError, PostApiV1AuthResetPasswordResponse, PostApiV1AuthSignupData, PostApiV1AuthSignupError, PostApiV1AuthSignupResponse, PostApiV1AuthVerifyEmailData, PostApiV1AuthVerifyEmailError, PostApiV1AuthVerifyEmailResponse, PostApiV1BrandRequestsData, PostApiV1BrandRequestsError, PostApiV1BrandRequestsResponse, PostApiV1CardsByIdViewData, PostApiV1CardsByIdViewError, PostApiV1CardsByIdViewResponse, PostApiV1CardsData, PostApiV1CardsError, PostApiV1CardsResponse, PostApiV1SharesAcceptData, PostApiV1SharesAcceptError, PostApiV1SharesAcceptResponse, PostApiV1SharesData, PostApiV1SharesError, PostApiV1SharesInvitesByIdAcceptData, PostApiV1SharesInvitesByIdAcceptError, PostApiV1SharesInvitesByIdAcceptResponse, PostApiV1SharesInvitesByIdDeclineData, PostApiV1SharesInvitesByIdDeclineError, PostApiV1SharesInvitesByIdDeclineResponse, PostApiV1SharesPreviewData, PostApiV1SharesPreviewError, PostApiV1SharesPreviewResponse, PostApiV1SharesResponse } from '../types.gen';
 
 /**
- * Sign in with email and password; returns a short-lived JWT access token (lifetime via `JWT_ACCESS_TTL`, default 7d). There is no refresh token — sign in again after expiry. Rate limits (defaults): 10 requests/minute per IP and 5/minute per email (see `RATE_LIMIT_AUTH_*` env vars).
+ * Sign in with email and password; returns a short-lived JWT access token (lifetime via `JWT_ACCESS_TTL`, default 7d). There is no refresh token — sign in again after expiry. Rate limits: 10 requests/minute per IP and 5/minute per email.
  */
 export const postApiV1AuthLoginMutation = (options?: Partial<Options<PostApiV1AuthLoginData>>): UseMutationOptions<PostApiV1AuthLoginResponse, PostApiV1AuthLoginError, Options<PostApiV1AuthLoginData>> => {
     const mutationOptions: UseMutationOptions<PostApiV1AuthLoginResponse, PostApiV1AuthLoginError, Options<PostApiV1AuthLoginData>> = {
@@ -24,7 +24,7 @@ export const postApiV1AuthLoginMutation = (options?: Partial<Options<PostApiV1Au
 };
 
 /**
- * Create a new user account and send a verification email. Rate limit (default): 5 signups/minute per IP (see `RATE_LIMIT_AUTH_*` env vars).
+ * Create a new user account and send a verification email. Rate limit: 5 signups/minute per IP.
  */
 export const postApiV1AuthSignupMutation = (options?: Partial<Options<PostApiV1AuthSignupData>>): UseMutationOptions<PostApiV1AuthSignupResponse, PostApiV1AuthSignupError, Options<PostApiV1AuthSignupData>> => {
     const mutationOptions: UseMutationOptions<PostApiV1AuthSignupResponse, PostApiV1AuthSignupError, Options<PostApiV1AuthSignupData>> = {
@@ -314,6 +314,24 @@ export const postApiV1CardsByIdViewMutation = (options?: Partial<Options<PostApi
     };
     return mutationOptions;
 };
+
+export const getApiV1MetaAppVersionQueryKey = (options: Options<GetApiV1MetaAppVersionData>) => createQueryKey('getApiV1MetaAppVersion', options);
+
+/**
+ * Minimum supported app version for the requesting mobile platform
+ */
+export const getApiV1MetaAppVersionOptions = (options: Options<GetApiV1MetaAppVersionData>) => queryOptions<GetApiV1MetaAppVersionResponse, GetApiV1MetaAppVersionError, GetApiV1MetaAppVersionResponse, ReturnType<typeof getApiV1MetaAppVersionQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getApiV1MetaAppVersion({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getApiV1MetaAppVersionQueryKey(options)
+});
 
 /**
  * Invite another account to see one card (`scope: card`) or all your cards, also cards you add later (`scope: account`). The response is the same whether or not an account has the email (no user enumeration). Only existing, verified accounts get an email, at most 5 in 24 hours for each recipient. The recipient also sees the invite in `GET /shares/incoming/invites`. Limits: 10 pending invites, 20 invites in 24 hours, and 10 recipients for each card or account.

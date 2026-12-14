@@ -10,5 +10,10 @@
   "purple": "Purple",
   "system": "System",
   "appLogo": "App logo",
-  "offlineNotice": "You're offline. Showing your saved cards."
+  "offlineNotice": "You're offline. Showing your saved cards.",
+  "forceUpdate": {
+    "title": "Update required",
+    "message": "A newer version of LoyaltyHive is available. Please update to continue using the app.",
+    "updateButton": "Update now"
+  }
 }

@@ -23,6 +23,7 @@ import {
   wrapRootLayout,
 } from "@/lib/sentry";
 import { UserPreferencesProvider } from "@/lib/user-preferences";
+import { VersionCheckProvider } from "@/lib/version-check";
 import { AppSheets } from "@/sheets";
 
 export const ErrorBoundary = wrapExpoErrorBoundary(ExpoErrorBoundary);
@@ -36,16 +37,18 @@ function RootLayout() {
             <AnalyticsProvider>
               <UserPreferencesProvider>
                 <ThemedRoot>
-                  <GestureHandlerRootView style={{ flex: 1 }}>
-                    <SheetProvider>
-                      <AppSheets />
-                      <OverlayProvider>
-                        <KeyboardAvoidingShell>
-                          <Stack screenOptions={{ headerShown: false }} />
-                        </KeyboardAvoidingShell>
-                      </OverlayProvider>
-                    </SheetProvider>
-                  </GestureHandlerRootView>
+                  <VersionCheckProvider>
+                    <GestureHandlerRootView style={{ flex: 1 }}>
+                      <SheetProvider>
+                        <AppSheets />
+                        <OverlayProvider>
+                          <KeyboardAvoidingShell>
+                            <Stack screenOptions={{ headerShown: false }} />
+                          </KeyboardAvoidingShell>
+                        </OverlayProvider>
+                      </SheetProvider>
+                    </GestureHandlerRootView>
+                  </VersionCheckProvider>
                 </ThemedRoot>
               </UserPreferencesProvider>
             </AnalyticsProvider>

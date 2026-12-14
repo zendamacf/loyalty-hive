@@ -10,5 +10,10 @@
   "purple": "Púrpura",
   "system": "Sistema",
   "appLogo": "Logotipo de la aplicación",
-  "offlineNotice": "Estás sin conexión. Mostrando tus tarjetas guardadas."
+  "offlineNotice": "Estás sin conexión. Mostrando tus tarjetas guardadas.",
+  "forceUpdate": {
+    "title": "Actualización requerida",
+    "message": "Hay una versión más reciente de LoyaltyHive disponible. Actualiza para seguir usando la aplicación.",
+    "updateButton": "Actualizar ahora"
+  }
 }
