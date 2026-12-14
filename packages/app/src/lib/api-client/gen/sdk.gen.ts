@@ -205,7 +205,7 @@ export const postApiV1CardsByIdView = <ThrowOnError extends boolean = false>(opt
 /**
  * Minimum supported app version for the requesting mobile platform
  */
-export const getApiV1MetaAppVersion = <ThrowOnError extends boolean = false>(options?: Options<GetApiV1MetaAppVersionData, ThrowOnError>): RequestResult<GetApiV1MetaAppVersionResponses, GetApiV1MetaAppVersionErrors, ThrowOnError> => (options?.client ?? client).get<GetApiV1MetaAppVersionResponses, GetApiV1MetaAppVersionErrors, ThrowOnError>({
+export const getApiV1MetaAppVersion = <ThrowOnError extends boolean = false>(options: Options<GetApiV1MetaAppVersionData, ThrowOnError>): RequestResult<GetApiV1MetaAppVersionResponses, GetApiV1MetaAppVersionErrors, ThrowOnError> => (options.client ?? client).get<GetApiV1MetaAppVersionResponses, GetApiV1MetaAppVersionErrors, ThrowOnError>({
     security: [{ name: 'x-api-key', type: 'apiKey' }],
     url: '/api/v1/meta/app-version',
     ...options

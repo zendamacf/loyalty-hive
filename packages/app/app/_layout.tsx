@@ -33,11 +33,11 @@ function RootLayout() {
     <SentryProvider>
       <QueryClientProvider client={queryClient}>
         <SafeAreaProvider initialMetrics={initialWindowMetrics}>
-          <VersionCheckProvider>
-            <AuthProvider>
-              <AnalyticsProvider>
-                <UserPreferencesProvider>
-                  <ThemedRoot>
+          <AuthProvider>
+            <AnalyticsProvider>
+              <UserPreferencesProvider>
+                <ThemedRoot>
+                  <VersionCheckProvider>
                     <GestureHandlerRootView style={{ flex: 1 }}>
                       <SheetProvider>
                         <AppSheets />
@@ -48,11 +48,11 @@ function RootLayout() {
                         </OverlayProvider>
                       </SheetProvider>
                     </GestureHandlerRootView>
-                  </ThemedRoot>
-                </UserPreferencesProvider>
-              </AnalyticsProvider>
-            </AuthProvider>
-          </VersionCheckProvider>
+                  </VersionCheckProvider>
+                </ThemedRoot>
+              </UserPreferencesProvider>
+            </AnalyticsProvider>
+          </AuthProvider>
         </SafeAreaProvider>
       </QueryClientProvider>
     </SentryProvider>

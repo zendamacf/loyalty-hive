@@ -810,6 +810,9 @@ export type PostApiV1CardsByIdViewResponse = PostApiV1CardsByIdViewResponses[key
 
 export type GetApiV1MetaAppVersionData = {
     body?: never;
+    headers: {
+        'x-app-platform': 'android' | 'ios';
+    };
     path?: never;
     query?: never;
     url: '/api/v1/meta/app-version';

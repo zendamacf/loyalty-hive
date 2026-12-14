@@ -1,50 +1,28 @@
 const SEMVER_PATTERN = /^(\d+)\.(\d+)\.(\d+)$/;
 
-export function parseSemver(
-  version: string,
-): { major: number; minor: number; patch: number } | null {
+function parseSemver(version: string): number[] | null {
   const match = SEMVER_PATTERN.exec(version.trim());
 
-  if (!match) {
-    return null;
-  }
-
-  return {
-    major: Number.parseInt(match[1], 10),
-    minor: Number.parseInt(match[2], 10),
-    patch: Number.parseInt(match[3], 10),
-  };
+  return match ? match.slice(1).map(Number) : null;
 }
 
-/** Returns negative when `left` is older than `right`, positive when newer, 0 when equal. */
-export function compareSemver(left: string, right: string): number | null {
-  const leftParts = parseSemver(left);
-  const rightParts = parseSemver(right);
-
-  if (!leftParts || !rightParts) {
-    return null;
-  }
-
-  if (leftParts.major !== rightParts.major) {
-    return leftParts.major - rightParts.major;
-  }
-
-  if (leftParts.minor !== rightParts.minor) {
-    return leftParts.minor - rightParts.minor;
-  }
-
-  return leftParts.patch - rightParts.patch;
-}
-
+/** True when `current` is older than `minimum`. Invalid versions are never below the minimum. */
 export function isBelowMinimumVersion(
-  currentVersion: string,
-  minimumVersion: string,
+  current: string,
+  minimum: string,
 ): boolean {
-  const comparison = compareSemver(currentVersion, minimumVersion);
+  const currentParts = parseSemver(current);
+  const minimumParts = parseSemver(minimum);
 
-  if (comparison === null) {
+  if (!currentParts || !minimumParts) {
     return false;
   }
 
-  return comparison < 0;
+  for (let i = 0; i < 3; i++) {
+    if (currentParts[i] !== minimumParts[i]) {
+      return currentParts[i] < minimumParts[i];
+    }
+  }
+
+  return false;
 }

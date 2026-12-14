@@ -1,20 +1,11 @@
+import Constants from "expo-constants";
 import { Platform } from "react-native";
 
-const ANDROID_PACKAGE = "com.kalopsiaapps.loyaltyhive";
-
-const STORE_URLS = {
-  android: `https://play.google.com/store/apps/details?id=${ANDROID_PACKAGE}`,
-  ios: null,
-} as const;
-
+/** Store page for this build, or `null` when the app is not in a store for this platform. */
 export function getStoreUrl(): string | null {
-  if (Platform.OS === "android") {
-    return STORE_URLS.android;
-  }
+  const androidPackage = Constants.expoConfig?.android?.package;
 
-  if (Platform.OS === "ios") {
-    return STORE_URLS.ios;
-  }
-
-  return null;
+  return Platform.OS === "android" && androidPackage
+    ? `https://play.google.com/store/apps/details?id=${androidPackage}`
+    : null;
 }

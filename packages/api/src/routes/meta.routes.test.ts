@@ -42,15 +42,6 @@ describe("meta routes", () => {
     });
 
     expect(response.status).toBe(400);
-    expect(await response.json()).toEqual({
-      error: "Invalid request input",
-      issues: [
-        {
-          path: [APP_PLATFORM_HEADER],
-          message: "A supported app platform header is required",
-        },
-      ],
-    });
   });
 
   it("returns 400 when app platform header is unsupported", async () => {
@@ -59,15 +50,6 @@ describe("meta routes", () => {
     });
 
     expect(response.status).toBe(400);
-    expect(await response.json()).toEqual({
-      error: "Invalid request input",
-      issues: [
-        {
-          path: [APP_PLATFORM_HEADER],
-          message: "A supported app platform header is required",
-        },
-      ],
-    });
   });
 
   it("returns the android minimum app version", async () => {

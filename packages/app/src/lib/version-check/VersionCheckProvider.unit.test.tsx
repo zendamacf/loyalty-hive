@@ -22,7 +22,7 @@ type MetaAppVersionResult =
     };
 
 const getApiV1MetaAppVersionMock = mock(
-  (): Promise<MetaAppVersionResult> =>
+  (_options?: { signal?: AbortSignal }): Promise<MetaAppVersionResult> =>
     Promise.resolve({
       data: {
         platform: "ios",
@@ -36,7 +36,15 @@ mock.module("@/lib/api-client", () => ({
   getApiV1MetaAppVersion: getApiV1MetaAppVersionMock,
 }));
 
-const { VersionCheckProvider } = await import("./VersionCheckProvider");
+const getStoreUrlMock = mock((): string | null => "https://example.com/store");
+
+mock.module("./store-urls", () => ({
+  getStoreUrl: getStoreUrlMock,
+}));
+
+const { VERSION_CHECK_TIMEOUT_MS, VersionCheckProvider } = await import(
+  "./VersionCheckProvider"
+);
 
 describe("[Unit] VersionCheckProvider", () => {
   beforeEach(() => {
@@ -50,6 +58,8 @@ describe("[Unit] VersionCheckProvider", () => {
         error: undefined,
       }),
     );
+    getStoreUrlMock.mockClear();
+    getStoreUrlMock.mockImplementation(() => "https://example.com/store");
     process.env.EXPO_PUBLIC_SKIP_VERSION_CHECK = "";
   });
 
@@ -122,5 +132,42 @@ describe("[Unit] VersionCheckProvider", () => {
     });
 
     expect(getApiV1MetaAppVersionMock).not.toHaveBeenCalled();
+  });
+
+  it("skips the version check when there is no store to update from", async () => {
+    getStoreUrlMock.mockImplementation(() => null);
+
+    const screen = await render(
+      <VersionCheckProvider>
+        <Text>App content</Text>
+      </VersionCheckProvider>,
+    );
+
+    expect(screen.getByText("App content")).toBeTruthy();
+    expect(getApiV1MetaAppVersionMock).not.toHaveBeenCalled();
+  });
+
+  it("fails open when the version check times out", async () => {
+    getApiV1MetaAppVersionMock.mockImplementationOnce(
+      (options?: { signal?: AbortSignal }) =>
+        new Promise((_resolve, reject) => {
+          options?.signal?.addEventListener("abort", () =>
+            reject(new Error("Aborted")),
+          );
+        }),
+    );
+
+    const screen = await render(
+      <VersionCheckProvider>
+        <Text>App content</Text>
+      </VersionCheckProvider>,
+    );
+
+    await waitFor(
+      () => {
+        expect(screen.getByText("App content")).toBeTruthy();
+      },
+      { timeout: VERSION_CHECK_TIMEOUT_MS + 1000 },
+    );
   });
 });

@@ -1,106 +1,87 @@
-import {
-  createContext,
-  type ReactNode,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { Platform } from "react-native";
 
 import { ForceUpdateScreen } from "@/components/ForceUpdateScreen";
 import { getApiV1MetaAppVersion } from "@/lib/api-client";
 import { authApiHeaders } from "@/lib/api-client/auth-api-headers";
+import { getAppVersion } from "@/lib/app-version";
 
 import { isBelowMinimumVersion } from "./compareSemver";
-import { getAppVersion } from "./getAppVersion";
-import { shouldSkipVersionCheck } from "./version-check.constants";
+import { getStoreUrl } from "./store-urls";
 
-type VersionCheckContextValue = {
-  isReady: boolean;
-  updateRequired: boolean;
-};
+/** The app opens anyway when the check takes longer than this. */
+export const VERSION_CHECK_TIMEOUT_MS = 3000;
 
-const VersionCheckContext = createContext<VersionCheckContextValue | null>(
-  null,
-);
+type Status = "checking" | "ok" | "updateRequired";
 
-async function checkMinimumAppVersion(): Promise<boolean> {
-  const { data, error } = await getApiV1MetaAppVersion({
-    headers: authApiHeaders(),
-  });
+/** Skip when there is no store to update from (web, unreleased platforms): blocking would leave the user stuck. */
+function shouldSkipVersionCheck(): boolean {
+  return (
+    process.env.EXPO_PUBLIC_SKIP_VERSION_CHECK === "true" ||
+    getStoreUrl() === null
+  );
+}
 
-  if (error || !data) {
+async function isUpdateRequired(signal: AbortSignal): Promise<boolean> {
+  const platform = Platform.OS;
+
+  if (platform !== "android" && platform !== "ios") {
     return false;
   }
 
-  return isBelowMinimumVersion(getAppVersion(), data.minimumVersion);
+  try {
+    const { data } = await getApiV1MetaAppVersion({
+      headers: { ...authApiHeaders(), "x-app-platform": platform },
+      signal,
+    });
+
+    return (
+      data !== undefined &&
+      isBelowMinimumVersion(getAppVersion(), data.minimumVersion)
+    );
+  } catch {
+    return false;
+  }
 }
 
+/** Shows the update screen when the API says this app version is too old. Fails open on errors and timeouts. */
 export function VersionCheckProvider({ children }: { children: ReactNode }) {
-  const [isReady, setIsReady] = useState(
-    shouldSkipVersionCheck() || Platform.OS === "web",
+  const [status, setStatus] = useState<Status>(() =>
+    shouldSkipVersionCheck() ? "ok" : "checking",
   );
-  const [updateRequired, setUpdateRequired] = useState(false);
 
   useEffect(() => {
-    if (shouldSkipVersionCheck() || Platform.OS === "web") {
+    if (status !== "checking") {
       return;
     }
 
     let cancelled = false;
+    const controller = new AbortController();
+    const timeout = setTimeout(
+      () => controller.abort(),
+      VERSION_CHECK_TIMEOUT_MS,
+    );
 
-    void (async () => {
-      try {
-        const requiresUpdate = await checkMinimumAppVersion();
-        if (cancelled) {
-          return;
-        }
-
-        setUpdateRequired(requiresUpdate);
-      } catch {
-        // Fail open when the version check cannot be completed.
-      } finally {
-        if (!cancelled) {
-          setIsReady(true);
-        }
+    void isUpdateRequired(controller.signal).then((updateRequired) => {
+      if (!cancelled) {
+        setStatus(updateRequired ? "updateRequired" : "ok");
       }
-    })();
+    });
 
     return () => {
       cancelled = true;
+      clearTimeout(timeout);
+      controller.abort();
     };
-  }, []);
+  }, [status]);
 
-  const value = useMemo(
-    () => ({
-      isReady,
-      updateRequired,
-    }),
-    [isReady, updateRequired],
-  );
-
-  if (!isReady) {
+  if (status === "checking") {
     return null;
   }
 
-  if (updateRequired) {
+  if (status === "updateRequired") {
     return <ForceUpdateScreen />;
   }
 
-  return (
-    <VersionCheckContext.Provider value={value}>
-      {children}
-    </VersionCheckContext.Provider>
-  );
-}
-
-export function useVersionCheck(): VersionCheckContextValue {
-  const context = useContext(VersionCheckContext);
-
-  if (!context) {
-    throw new Error("useVersionCheck must be used within VersionCheckProvider");
-  }
-
-  return context;
+  return children;
 }

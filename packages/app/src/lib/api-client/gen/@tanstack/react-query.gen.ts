@@ -315,12 +315,12 @@ export const postApiV1CardsByIdViewMutation = (options?: Partial<Options<PostApi
     return mutationOptions;
 };
 
-export const getApiV1MetaAppVersionQueryKey = (options?: Options<GetApiV1MetaAppVersionData>) => createQueryKey('getApiV1MetaAppVersion', options);
+export const getApiV1MetaAppVersionQueryKey = (options: Options<GetApiV1MetaAppVersionData>) => createQueryKey('getApiV1MetaAppVersion', options);
 
 /**
  * Minimum supported app version for the requesting mobile platform
  */
-export const getApiV1MetaAppVersionOptions = (options?: Options<GetApiV1MetaAppVersionData>) => queryOptions<GetApiV1MetaAppVersionResponse, GetApiV1MetaAppVersionError, GetApiV1MetaAppVersionResponse, ReturnType<typeof getApiV1MetaAppVersionQueryKey>>({
+export const getApiV1MetaAppVersionOptions = (options: Options<GetApiV1MetaAppVersionData>) => queryOptions<GetApiV1MetaAppVersionResponse, GetApiV1MetaAppVersionError, GetApiV1MetaAppVersionResponse, ReturnType<typeof getApiV1MetaAppVersionQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
         const { data } = await getApiV1MetaAppVersion({
             ...options,
