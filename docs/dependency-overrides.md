@@ -26,15 +26,11 @@ Pin one Expo SDK 58 version for `expo-constants` across the tree so transitive p
 
 ## Expo Umami transitive native modules
 
-`@bitte-kaufen/expo-umami` (installed from GitHub) declares several Expo/RN packages as **regular `dependencies`** with older ranges (`async-storage@^1.23`, `expo-localization@^17`, etc.). Without overrides, Bun can nest duplicate copies under `node_modules/@bitte-kaufen/expo-umami/node_modules/`, and **expo-doctor** fails its duplicate native-module check.
-
-These overrides force expo-umami (and everything else) to use the same versions as `packages/app` on Expo SDK 58:
+`@bitte-kaufen/expo-umami` (npm, `^0.4.0`) still declares `@react-native-async-storage/async-storage@^1.23` and `expo-localization@^17` as regular `dependencies`. Without overrides, Bun nests duplicate copies under `node_modules/@bitte-kaufen/expo-umami/node_modules/`, and **expo-doctor** fails its duplicate native-module check.
 
 | Override | App version |
 |----------|-------------|
 | `@react-native-async-storage/async-storage` | `2.2.0` |
-| `expo-application` | `~58.1.2` |
-| `expo-device` | `~58.0.5` |
 | `expo-localization` | `~58.0.5` |
 
-`expo-constants` is already pinned above. No changes to the expo-umami package are required.
+The `expo-application` and `expo-device` overrides were removed with the 0.4.0 upgrade (its ranges are `*`). Remove the remaining two once expo-umami moves these to peer dependencies or widens the ranges.
