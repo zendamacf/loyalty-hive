@@ -127,6 +127,17 @@ describe("[Integration] ScanScreen", () => {
     });
   });
 
+  it("scans all supported 2D barcode types", async () => {
+    permissionState = { granted: true };
+    const { getByTestId } = await renderWithProviders(<ScanScreen />);
+
+    const { barcodeTypes } =
+      getByTestId("scan-camera").props.barcodeScannerSettings;
+    expect(barcodeTypes).toEqual(
+      expect.arrayContaining(["aztec", "datamatrix", "pdf417", "qr"]),
+    );
+  });
+
   it("creates a card when a QR code is scanned with 2D view", async () => {
     permissionState = { granted: true };
     const { getByTestId } = await renderWithProviders(<ScanScreen />);

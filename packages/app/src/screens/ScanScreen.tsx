@@ -233,6 +233,7 @@ export const ScanScreen = () => {
                 "code39",
                 "code93",
                 "code128",
+                "datamatrix",
                 "ean8",
                 "ean13",
                 "itf14",
