@@ -44,6 +44,8 @@ Release Android builds need a signing key. Use **EAS-managed credentials** unles
 
 Release builds (`preview` and `production`) enable R8 through `expo-build-properties` in `app.json`. R8 minifies and obfuscates native Java/Kotlin code and reduces app size. The `development` profile is not affected.
 
+`extraProguardRules` keeps the expo-camera and ML Kit barcode scanner classes. Without these rules, R8 can remove code that the scanner needs, and scans fail without an error.
+
 After you enable R8 on a new release, smoke-test a preview APK on a real device (launch, camera, navigation, auth) before you ship production.
 
 If Play Console warns that no deobfuscation file is associated with the bundle, check App bundle explorer for the release. With AAB and R8, Google usually extracts the mapping automatically.
