@@ -4,16 +4,17 @@ Bun reads `overrides` only from the **repository root** `package.json` (not work
 
 See [Bun overrides](https://bun.com/docs/pm/overrides).
 
-## `react-native-worklets` → `0.13.0`
+## `react-native-worklets` → `0.13.3`
 
 `react-native-actions-sheet` depends on `react-native-worklets@^0.7.1`, which can pull a Worklets version incompatible with **Reanimated 4** (peer requires a specific `0.x` line). Reanimated enforces this at Android Gradle build time, so the mismatch may not show up in lint or unit tests.
 
 - Introduced in [#93](https://github.com/zendamacf/loyalty-hive/pull/93) (originally pinned `0.11.4`).
 - Updated to `0.10.1` in [#105](https://github.com/zendamacf/loyalty-hive/pull/105) to match Expo SDK 57 bundled native modules and Reanimated `4.5.1`.
 - Updated to `0.13.0` for Expo SDK 58 and Reanimated `4.7.1`.
+- Updated to `0.13.3` with `expo` `58.1.5`. `expo` `58.1.4` is the first version that bundles `0.13.3`, so update both together.
 - CI guard: `packages/app/scripts/check-native-deps.ts` (also run via `bun run doctor`).
 
-## `@expo/log-box` → `58.0.13`
+## `@expo/log-box` → `58.0.16`
 
 **TBC** — added in [#93](https://github.com/zendamacf/loyalty-hive/pull/93) when switching to Bun’s hoisted linker; no separate write-up of the original failure.
 

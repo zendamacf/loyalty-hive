@@ -31,8 +31,8 @@
     "husky": "^9.1.7"
   },
   "overrides": {
-    "react-native-worklets": "0.13.0",
-    "@expo/log-box": "58.0.13",
+    "react-native-worklets": "0.13.3",
+    "@expo/log-box": "58.0.16",
     "@react-native-async-storage/async-storage": "2.2.0",
     "expo-constants": "~58.0.16",
     "expo-localization": "~58.0.5",
