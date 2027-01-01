@@ -1,7 +1,7 @@
 name: Dependabot Changeset
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened]
 
 concurrency:
@@ -42,6 +42,7 @@ jobs:
           LEGACY_FILE=".changeset/${SAFE_BRANCH}.md"
           API_FILE=".changeset/${SAFE_BRANCH}-api.md"
           APP_FILE=".changeset/${SAFE_BRANCH}-app.md"
+          ADMIN_FILE=".changeset/${SAFE_BRANCH}-admin.md"
 
           rm -f "$LEGACY_FILE"
 
@@ -117,22 +118,27 @@ jobs:
             git diff --name-only "$BASE_SHA" HEAD -- \
               package.json \
               packages/api/package.json \
-              packages/app/package.json
+              packages/app/package.json \
+              packages/admin/package.json
           )
 
           API_CHANGED=false
           APP_CHANGED=false
+          ADMIN_CHANGED=false
           if echo "$CHANGED_PKG_FILES" | grep -qx 'packages/api/package.json'; then
             API_CHANGED=true
           fi
           if echo "$CHANGED_PKG_FILES" | grep -qx 'packages/app/package.json'; then
             APP_CHANGED=true
           fi
+          if echo "$CHANGED_PKG_FILES" | grep -qx 'packages/admin/package.json'; then
+            ADMIN_CHANGED=true
+          fi
 
-          if [ "$API_CHANGED" = false ] && [ "$APP_CHANGED" = false ]; then
+          if [ "$API_CHANGED" = false ] && [ "$APP_CHANGED" = false ] && [ "$ADMIN_CHANGED" = false ]; then
             if echo "$CHANGED_PKG_FILES" | grep -qx 'package.json'; then
               echo "Only root package.json changed; skipping workspace changeset."
-              rm -f "$API_FILE" "$APP_FILE"
+              rm -f "$API_FILE" "$APP_FILE" "$ADMIN_FILE"
               exit 0
             fi
 
@@ -141,6 +147,9 @@ jobs:
             fi
             if [ "$(filter_deps_for_package packages/app/package.json | jq 'length')" -gt 0 ]; then
               APP_CHANGED=true
+            fi
+            if [ "$(filter_deps_for_package packages/admin/package.json | jq 'length')" -gt 0 ]; then
+              ADMIN_CHANGED=true
             fi
           fi
 
@@ -154,6 +163,12 @@ jobs:
             write_changeset "$APP_FILE" "@loyalty-hive/app" "$(filter_deps_for_package packages/app/package.json)"
           else
             rm -f "$APP_FILE"
+          fi
+
+          if [ "$ADMIN_CHANGED" = true ]; then
+            write_changeset "$ADMIN_FILE" "@loyalty-hive/admin" "$(filter_deps_for_package packages/admin/package.json)"
+          else
+            rm -f "$ADMIN_FILE"
           fi
 
       - name: Commit changeset
