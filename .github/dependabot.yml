@@ -16,6 +16,7 @@ updates:
       - dependency-name: babel-preset-expo
       - dependency-name: "expo*"
       - dependency-name: react
+      - dependency-name: react-dom
       - dependency-name: react-native
       - dependency-name: react-native-gesture-handler
       - dependency-name: react-native-reanimated
